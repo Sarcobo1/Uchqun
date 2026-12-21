@@ -26,7 +26,6 @@ download() {
 }
 
 for file in \
-  added_tokens.json \
   config.json \
   merges.txt \
   model.safetensors \
