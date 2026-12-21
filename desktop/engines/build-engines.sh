@@ -75,7 +75,9 @@ cmake -S "$WORK_DIR/llama.cpp" -B "$LLAMA_BUILD" \
   -DLLAMA_BUILD_TESTS=OFF \
   -DLLAMA_BUILD_EXAMPLES=OFF \
   -DLLAMA_BUILD_TOOLS=ON \
-  -DLLAMA_BUILD_SERVER=ON
+  -DLLAMA_BUILD_SERVER=ON \
+  -DLLAMA_BUILD_UI=OFF \
+  -DLLAMA_USE_PREBUILT_UI=OFF
 cmake --build "$LLAMA_BUILD" --config Release --target llama-server -j "$JOBS"
 LLAMA_BIN="$(find_binary "$LLAMA_BUILD" llama-server)"
 install -m 0755 "$LLAMA_BIN" "$OUTPUT_DIR/llama-server"
