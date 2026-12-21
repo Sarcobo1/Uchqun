@@ -72,6 +72,7 @@ cmake -S "$WORK_DIR/llama.cpp" -B "$LLAMA_BUILD" \
   -DGGML_METAL_EMBED_LIBRARY=ON \
   -DBUILD_SHARED_LIBS=OFF \
   -DLLAMA_CURL=OFF \
+  -DLLAMA_OPENSSL=OFF \
   -DLLAMA_BUILD_TESTS=OFF \
   -DLLAMA_BUILD_EXAMPLES=OFF \
   -DLLAMA_BUILD_TOOLS=ON \
@@ -100,7 +101,7 @@ cmake -S "$WORK_DIR/ik_llama.cpp" -B "$IK_BUILD" \
   -DBUILD_SHARED_LIBS=OFF \
   -DLLAMA_CURL=OFF \
   -DLLAMA_BUILD_TESTS=OFF \
-  -DLLAMA_BUILD_EXAMPLES=OFF \
+  -DLLAMA_BUILD_EXAMPLES=ON \
   -DLLAMA_BUILD_SERVER=ON
 cmake --build "$IK_BUILD" --config Release --target llama-server -j "$JOBS"
 IK_BIN="$(find_binary "$IK_BUILD" llama-server)"
