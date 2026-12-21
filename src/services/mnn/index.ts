@@ -1,0 +1,579 @@
+import {NativeEventEmitter, Platform} from 'react-native';
+import * as RNFS from '@dr.pogodin/react-native-fs';
+
+import NativeMnnLlm from '../../specs/NativeMnnLlm';
+import type {MnnGenerateResult} from '../../specs/NativeMnnLlm';
+import {
+  ApiCompletionParams,
+  CompletionResult,
+  CompletionStreamData,
+  normaliseTimings,
+} from '../../utils/completionTypes';
+import type {Model} from '../../utils/types';
+
+/**
+ * MNN model directories carry this marker on the persisted Model record so
+ * loading, deleting and UI gating can tell them apart from GGUF models without
+ * inspecting the file system.
+ */
+export const MNN_ENGINE = 'mnn' as const;
+
+export type ModelEngine = typeof MNN_ENGINE | 'llama';
+
+export const MNN_CONFIG_FILE = 'config.json';
+
+/** Token event emitted by the native module for the active generation. */
+const TOKEN_EVENT = 'MnnLlmToken';
+
+const DEFAULT_MAX_NEW_TOKENS = 1024;
+const MAX_NEW_TOKENS_CAP = 8192;
+
+export const isMnnModel = (model?: Pick<Model, 'engine'> | null): boolean =>
+  !!model && model.engine === MNN_ENGINE;
+
+/**
+ * True on Android builds that carry the arm64-v8a MNN libraries. iOS and
+ * x86_64 builds compile the JNI bridge as a stub and report false.
+ */
+export const isMnnEngineSupported = (): boolean =>
+  Platform.OS === 'android' && NativeMnnLlm != null;
+
+export const isMnnEngineAvailable = async (): Promise<boolean> => {
+  if (!isMnnEngineSupported() || !NativeMnnLlm) {
+    return false;
+  }
+  try {
+    return await NativeMnnLlm.isAvailable();
+  } catch {
+    return false;
+  }
+};
+
+let sharedEmitter: NativeEventEmitter | null = null;
+const getEmitter = (): NativeEventEmitter | null => {
+  if (!NativeMnnLlm) {
+    return null;
+  }
+  if (!sharedEmitter) {
+    sharedEmitter = new NativeEventEmitter(NativeMnnLlm as any);
+  }
+  return sharedEmitter;
+};
+
+interface MnnMessage {
+  role: string;
+  content: string;
+}
+
+const flattenContent = (raw: unknown): string => {
+  if (typeof raw === 'string') {
+    return raw;
+  }
+  if (Array.isArray(raw)) {
+    return raw
+      .map(part => {
+        if (typeof part === 'string') {
+          return part;
+        }
+        if (
+          part &&
+          typeof part === 'object' &&
+          (part as {type?: string}).type === 'text' &&
+          typeof (part as {text?: unknown}).text === 'string'
+        ) {
+          return (part as {text: string}).text;
+        }
+        return '';
+      })
+      .join('');
+  }
+  if (raw == null) {
+    return '';
+  }
+  return typeof raw === 'object' ? JSON.stringify(raw) : String(raw);
+};
+
+const toMnnMessages = (rawMessages: unknown): MnnMessage[] => {
+  if (!Array.isArray(rawMessages)) {
+    return [];
+  }
+  const out: MnnMessage[] = [];
+  for (const item of rawMessages) {
+    if (!item || typeof item !== 'object') {
+      continue;
+    }
+    const message = item as {
+      role?: unknown;
+      content?: unknown;
+      tool_calls?: unknown;
+    };
+    const role =
+      typeof message.role === 'string' && message.role.length > 0
+        ? message.role
+        : 'user';
+    let content = flattenContent(message.content);
+    if (
+      content.length === 0 &&
+      Array.isArray(message.tool_calls) &&
+      message.tool_calls.length > 0
+    ) {
+      // MNN's chat templates take a plain assistant turn here. Keeping the
+      // empty content is safer than feeding raw tool-call JSON as prose.
+      content = '';
+    }
+    out.push({role, content});
+  }
+  return out;
+};
+
+/** Options handed to the native load call (merged into the model config). */
+export interface MnnContextOptions {
+  configPath: string;
+  modelName?: string;
+  modelSize?: number;
+  threads?: number;
+  backend?: 'cpu' | 'opencl';
+  tmpDir?: string;
+}
+
+const buildRuntimeConfigJson = (options: MnnContextOptions): string => {
+  const config: Record<string, unknown> = {
+    backend_type: options.backend ?? 'cpu',
+    thread_num: Math.max(1, Math.floor(options.threads ?? 4)),
+    precision: 'low',
+    memory: 'low',
+    use_mmap: true,
+    reuse_kv: false,
+    prompt_cache: false,
+  };
+  if (options.tmpDir) {
+    config.tmp_path = options.tmpDir;
+  }
+  return JSON.stringify(config);
+};
+
+const buildSamplingConfigJson = (params: ApiCompletionParams): string => {
+  const source = params as unknown as Record<string, unknown>;
+  const config: Record<string, number> = {};
+  const num = (key: string): number | undefined => {
+    const value = source[key];
+    return typeof value === 'number' && Number.isFinite(value)
+      ? value
+      : undefined;
+  };
+  const temperature = num('temperature');
+  if (temperature !== undefined) {
+    config.temperature = temperature;
+  }
+  const topP = num('top_p');
+  if (topP !== undefined && topP > 0 && topP <= 1) {
+    config.top_p = topP;
+  }
+  const topK = num('top_k');
+  if (topK !== undefined && topK > 0) {
+    config.top_k = Math.round(topK);
+  }
+  const minP = num('min_p');
+  if (minP !== undefined && minP >= 0 && minP <= 1) {
+    config.min_p = minP;
+  }
+  const repeatPenalty = num('penalty_repeat');
+  if (repeatPenalty !== undefined && repeatPenalty > 0) {
+    config.repetition_penalty = repeatPenalty;
+  }
+  const typical = num('typical_p');
+  if (typical !== undefined && typical > 0 && typical < 1) {
+    config.typical = typical;
+  }
+  return JSON.stringify(config);
+};
+
+const resolveMaxNewTokens = (params: ApiCompletionParams): number => {
+  const nPredict = (params as unknown as {n_predict?: unknown}).n_predict;
+  if (
+    typeof nPredict === 'number' &&
+    Number.isFinite(nPredict) &&
+    nPredict > 0
+  ) {
+    return Math.min(Math.floor(nPredict), MAX_NEW_TOKENS_CAP);
+  }
+  return DEFAULT_MAX_NEW_TOKENS;
+};
+
+let requestCounter = 0;
+
+/**
+ * Local context backed by the MNN-LLM engine. It exposes the same surface the
+ * app uses from a llama.rn `LlamaContext` for chat: `completion`,
+ * `stopCompletion`, `tokenize`, `getFormattedChat`, `detokenize`, `release`.
+ *
+ * Multimodal projectors, speculative decoding and llama.cpp-only tuning do not
+ * apply to MNN models; those paths are no-ops or absent.
+ */
+export class MnnContext {
+  readonly id: number;
+  readonly gpu: boolean;
+  readonly model: {
+    desc: string;
+    size: number;
+    metadata: Record<string, unknown>;
+  };
+
+  private sessionId: number;
+  private subscription: {remove(): void} | null = null;
+  private activeRequest: {
+    id: string;
+    text: string;
+    callback?: (data: CompletionStreamData) => void;
+  } | null = null;
+  private released = false;
+  private readonly backend: 'cpu' | 'opencl';
+
+  private constructor(options: MnnContextOptions, sessionId: number) {
+    this.sessionId = sessionId;
+    this.id = sessionId;
+    this.backend = options.backend ?? 'cpu';
+    this.gpu = this.backend !== 'cpu';
+    this.model = {
+      desc: `MNN • ${options.modelName ?? 'model'} • ${Math.max(
+        1,
+        Math.floor(options.threads ?? 4),
+      )} threads`,
+      size: options.modelSize ?? 0,
+      metadata: {},
+    };
+
+    const emitter = getEmitter();
+    if (emitter) {
+      this.subscription = emitter.addListener(
+        TOKEN_EVENT,
+        (event: {requestId?: string; token?: string}) => {
+          const request = this.activeRequest;
+          if (!request || !event || event.requestId !== request.id) {
+            return;
+          }
+          const token = typeof event.token === 'string' ? event.token : '';
+          if (!token) {
+            return;
+          }
+          request.text += token;
+          try {
+            request.callback?.({
+              token,
+              content: token,
+              accumulated_text: request.text,
+            });
+          } catch (error) {
+            console.warn('[MnnContext] token callback failed:', error);
+          }
+        },
+      );
+    }
+  }
+
+  static async create(options: MnnContextOptions): Promise<MnnContext> {
+    if (!NativeMnnLlm) {
+      throw new Error('MNN engine is not available on this platform');
+    }
+    const available = await NativeMnnLlm.isAvailable();
+    if (!available) {
+      throw new Error(
+        'MNN engine is not available in this build (arm64-v8a Android only)',
+      );
+    }
+    const sessionId = await NativeMnnLlm.loadModel(
+      options.configPath,
+      buildRuntimeConfigJson(options),
+    );
+    if (!sessionId || sessionId <= 0) {
+      throw new Error('MNN could not load this model');
+    }
+    return new MnnContext(options, sessionId);
+  }
+
+  async completion(
+    params: ApiCompletionParams,
+    callback?: (data: CompletionStreamData) => void,
+  ): Promise<CompletionResult> {
+    if (this.released || !NativeMnnLlm) {
+      throw new Error('MNN context is not loaded');
+    }
+    const rawMessages = (params as unknown as {messages?: unknown}).messages;
+    let messages = toMnnMessages(rawMessages);
+    if (messages.length === 0) {
+      const prompt = (params as unknown as {prompt?: unknown}).prompt;
+      if (typeof prompt === 'string' && prompt.length > 0) {
+        messages = [{role: 'user', content: prompt}];
+      }
+    }
+    if (messages.length === 0) {
+      throw new Error('Nothing to send to the MNN model');
+    }
+
+    const requestId = `mnn-${this.sessionId}-${Date.now()}-${++requestCounter}`;
+    const record: {
+      id: string;
+      text: string;
+      callback?: (data: CompletionStreamData) => void;
+    } = {id: requestId, text: '', callback};
+    this.activeRequest = record;
+
+    try {
+      const result: MnnGenerateResult = await NativeMnnLlm.generate(
+        this.sessionId,
+        JSON.stringify(messages),
+        buildSamplingConfigJson(params),
+        resolveMaxNewTokens(params),
+        requestId,
+      );
+
+      const text = typeof result?.text === 'string' ? result.text : record.text;
+      const promptN = Number(result?.promptTokens) || 0;
+      const predictedN = Number(result?.predictedTokens) || 0;
+      const promptMs = Math.max(0, Number(result?.prefillMs) || 0);
+      const decodeMs = Math.max(0, Number(result?.decodeMs) || 0);
+      const status = Number(result?.status);
+      const stopped = !!result?.stopped;
+      const stoppedEos = !stopped && status === 1;
+      const maxTokensReached = !stopped && status === 2;
+
+      const timings = normaliseTimings({
+        prompt_n: promptN,
+        prompt_ms: promptMs,
+        prompt_per_token_ms: promptN > 0 ? promptMs / promptN : undefined,
+        prompt_per_second:
+          promptMs > 0 ? promptN / (promptMs / 1000) : undefined,
+        predicted_n: predictedN,
+        predicted_ms: decodeMs,
+        predicted_per_token_ms:
+          predictedN > 0 ? decodeMs / predictedN : undefined,
+        predicted_per_second:
+          decodeMs > 0 ? predictedN / (decodeMs / 1000) : undefined,
+      });
+
+      return {
+        text,
+        content: text,
+        timings,
+        tokens_predicted: predictedN,
+        tokens_evaluated: promptN,
+        stopped_eos: stoppedEos,
+        stopped_limit: maxTokensReached ? predictedN : undefined,
+        stopped_word: stopped ? '' : undefined,
+        stopping_word: stopped ? '' : undefined,
+        truncated: maxTokensReached,
+        context_full: false,
+        interrupted: stopped,
+      };
+    } finally {
+      if (this.activeRequest === record) {
+        this.activeRequest = null;
+      }
+    }
+  }
+
+  async stopCompletion(): Promise<void> {
+    if (!NativeMnnLlm || this.released) {
+      return;
+    }
+    try {
+      await NativeMnnLlm.stop(this.sessionId);
+    } catch (error) {
+      console.warn('[MnnContext] stop failed:', error);
+    }
+  }
+
+  async tokenize(text: string): Promise<{tokens: number[]}> {
+    if (!NativeMnnLlm || this.released) {
+      return {tokens: []};
+    }
+    try {
+      const tokens = await NativeMnnLlm.tokenize(this.sessionId, text);
+      return {tokens: Array.isArray(tokens) ? tokens : []};
+    } catch {
+      return {tokens: []};
+    }
+  }
+
+  async detokenize(_tokens: number[]): Promise<string> {
+    return '';
+  }
+
+  async getFormattedChat(
+    messages: unknown[],
+    _template?: string | null,
+    _params?: unknown,
+  ): Promise<{
+    prompt: string;
+    chat_format: string;
+    grammar_triggers: unknown[];
+  }> {
+    const fallbackResult = {
+      prompt: toMnnMessages(messages)
+        .map(m => `${m.role}: ${m.content}`)
+        .join('\n'),
+      chat_format: MNN_ENGINE,
+      grammar_triggers: [],
+    };
+    if (!NativeMnnLlm || this.released) {
+      return fallbackResult;
+    }
+    try {
+      const prompt = await NativeMnnLlm.applyChatTemplate(
+        this.sessionId,
+        JSON.stringify(toMnnMessages(messages)),
+      );
+      if (typeof prompt === 'string' && prompt.length > 0) {
+        return {
+          prompt,
+          chat_format: MNN_ENGINE,
+          grammar_triggers: [],
+        };
+      }
+    } catch (error) {
+      console.warn('[MnnContext] applyChatTemplate failed:', error);
+    }
+    return fallbackResult;
+  }
+
+  async releaseMultimodal(): Promise<void> {
+    // MNN text models have no projector to release.
+  }
+
+  async release(): Promise<void> {
+    if (this.released) {
+      return;
+    }
+    this.released = true;
+    this.activeRequest = null;
+    try {
+      this.subscription?.remove();
+    } catch {
+      // ignore
+    }
+    this.subscription = null;
+    try {
+      await NativeMnnLlm?.release(this.sessionId);
+    } catch (error) {
+      console.warn('[MnnContext] release failed:', error);
+    }
+  }
+}
+
+export const createMnnContext = (options: MnnContextOptions) =>
+  MnnContext.create(options);
+
+/**
+ * A folder is an MNN model when it carries a config.json plus the files MNN
+ * needs at load time: a model file, its weight file and a tokenizer file.
+ */
+export const validateMnnModelDirectory = async (
+  dirPath: string,
+): Promise<{name: string; size: number; configPath: string}> => {
+  const configPath = `${dirPath}/${MNN_CONFIG_FILE}`;
+  if (!(await RNFS.exists(configPath))) {
+    throw new Error('Folder has no config.json (MNN model format)');
+  }
+  let parsed: Record<string, unknown>;
+  try {
+    const raw = await RNFS.readFile(configPath, 'utf8');
+    parsed = JSON.parse(raw);
+  } catch {
+    throw new Error('config.json is not valid JSON');
+  }
+  if (!parsed || typeof parsed !== 'object') {
+    throw new Error('config.json is not a valid MNN config');
+  }
+
+  const items = await RNFS.readDir(dirPath);
+  const names = items.map(item => item.name.toLowerCase());
+  const weightName =
+    typeof parsed.llm_weight === 'string'
+      ? parsed.llm_weight.split('/').pop()?.toLowerCase()
+      : undefined;
+  const hasWeight = weightName
+    ? names.includes(weightName)
+    : names.some(name => name.endsWith('.weight'));
+  if (!hasWeight) {
+    throw new Error('Folder is missing the MNN weight file (*.weight)');
+  }
+
+  const modelName =
+    typeof parsed.llm_model === 'string'
+      ? parsed.llm_model.split('/').pop()?.toLowerCase()
+      : undefined;
+  const hasModel = modelName
+    ? names.includes(modelName)
+    : names.some(name => name.endsWith('.mnn'));
+  if (!hasModel) {
+    throw new Error('Folder is missing the MNN model file (*.mnn)');
+  }
+
+  const tokenizerFile =
+    typeof parsed.tokenizer_file === 'string'
+      ? parsed.tokenizer_file.split('/').pop()?.toLowerCase()
+      : undefined;
+  const hasTokenizer = tokenizerFile
+    ? names.includes(tokenizerFile)
+    : names.some(
+        name =>
+          name.includes('tokenizer') ||
+          name.endsWith('.mtok') ||
+          name.endsWith('.txt'),
+      );
+  if (!hasTokenizer) {
+    throw new Error('Folder is missing the MNN tokenizer file');
+  }
+
+  let size = 0;
+  const walk = async (path: string): Promise<void> => {
+    const entries = await RNFS.readDir(path);
+    for (const entry of entries) {
+      if (entry.isDirectory()) {
+        await walk(entry.path);
+      } else {
+        const stat = await RNFS.stat(entry.path).catch(() => null);
+        size += Number(stat?.size ?? entry.size) || 0;
+      }
+    }
+  };
+  try {
+    await walk(dirPath);
+  } catch {
+    // Size is advisory; keep what was summed before the failure.
+  }
+  const name = dirPath.split('/').filter(Boolean).pop() || 'MNN model';
+  return {name, size, configPath};
+};
+
+/**
+ * Copies a folder picked with the Android document picker (tree URI) into app
+ * storage and validates it as an MNN model.
+ */
+export const importMnnModelDirectory = async (
+  treeUri: string,
+  destPath: string,
+): Promise<{configPath: string; name: string; size: number}> => {
+  if (!NativeMnnLlm) {
+    throw new Error('MNN engine is not available on this platform');
+  }
+  try {
+    await NativeMnnLlm.importDirectory(treeUri, destPath);
+  } catch (error) {
+    throw new Error(
+      `Could not copy the selected folder: ${
+        error instanceof Error ? error.message : String(error)
+      }`,
+    );
+  }
+  try {
+    return await validateMnnModelDirectory(destPath);
+  } catch (error) {
+    try {
+      await RNFS.unlink(destPath);
+    } catch {
+      // best-effort cleanup
+    }
+    throw error;
+  }
+};

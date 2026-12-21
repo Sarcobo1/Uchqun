@@ -389,7 +389,39 @@
     "buttons": {
       "addFromHuggingFace": "Add from Hugging Face",
       "addLocalModel": "Add Local Model",
+      "addMnnModel": "Add MNN model",
+      "addMlxModel": "Add MLX model",
       "reset": "Reset"
+    },
+    "mnn": {
+      "label": "MNN",
+      "plusRequired": "MNN engine is a Limi Plus feature.",
+      "unsupported": "MNN engine is not available on this device.",
+      "importFailedTitle": "Could not add MNN model",
+      "importFailedMessage": "Choose a folder that holds an MNN model: config.json, the .mnn model and weight files, and the tokenizer file.",
+      "importing": "Copying MNN model...",
+      "upsell": {
+        "title": "{{model}} works with MNN engine",
+        "body": "This model family runs on the MNN engine, and this Android phone supports it. Add the MNN version of the model and run it with Limi Plus.",
+        "supported": "Supported families: Qwen, Llama, Gemma, Phi, DeepSeek, SmolLM, Baichuan, Yi, InternLM, GLM, MiniCPM, Hunyuan, LFM, ERNIE, MiMo, FastVLM, GPT-OSS.",
+        "cta": "Get Plus",
+        "dismiss": "Dismiss recommendation"
+      }
+    },
+    "mlx": {
+      "label": "MLX",
+      "plusRequired": "MLX engine is a Limi Plus feature.",
+      "unsupported": "MLX engine is not available on this device.",
+      "importFailedTitle": "Could not add MLX model",
+      "importFailedMessage": "Choose a folder that holds an MLX model: config.json, the .safetensors weight files, and the tokenizer files.",
+      "importing": "Copying MLX model...",
+      "upsell": {
+        "title": "{{model}} works with MLX engine",
+        "body": "This model family runs on the MLX engine, and this iPhone supports it. Add the MLX version of the model and run it with Limi Plus.",
+        "supported": "Supported families: Qwen, Llama, Mistral, Gemma, Phi, DeepSeek, GLM, SmolLM, InternLM, MiniCPM, LFM, ERNIE, GPT-OSS, OLMo, Falcon, Granite, and more.",
+        "cta": "Get Plus",
+        "dismiss": "Dismiss recommendation"
+      }
     },
     "modelsHeaderRight": {
       "menuTitleHf": "Hugging Face Models",
@@ -1858,7 +1890,13 @@
     "thanksSubline": "Plus is unlocked on this device.",
     "features": {
       "handsFreeVoice": "Hands-free voice",
+      "mnnEngine": "MNN engine",
+      "mlxEngine": "MLX engine",
       "localApiServer": "Local API server"
+    },
+    "featureDetails": {
+      "mnnEngine": "Runs MNN-format models on Android phones.",
+      "mlxEngine": "Runs MLX-format models on iPhone and iPad."
     },
     "ready": "Ready",
     "needsRam": "Needs {{gb}} GB RAM",

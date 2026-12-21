@@ -19,10 +19,12 @@ describe('Plus catalog', () => {
     },
   );
 
-  it('ships hands-free voice only', () => {
+  it('ships hands-free voice, the MNN engine and the MLX engine only', () => {
     expect(PLUS_FEATURES.map(feature => [feature.id, feature.shipped])).toEqual(
       [
         ['handsFreeVoice', true],
+        ['mnnEngine', true],
+        ['mlxEngine', true],
         ['localApiServer', false],
       ],
     );

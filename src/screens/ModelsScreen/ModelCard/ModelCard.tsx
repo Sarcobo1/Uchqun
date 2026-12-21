@@ -31,8 +31,11 @@ import {ProjectionModelSelector, MemoryRequirement} from '../../../components';
 import {useTheme, useMemoryCheck, useStorageCheck} from '../../../hooks';
 
 import {createStyles} from './styles';
+import {openPlus} from '../../../services/plus/gate';
+import {isMnnModel} from '../../../services/mnn';
+import {isMlxModel} from '../../../services/mlx';
 
-import {uiStore, modelStore, serverStore} from '../../../store';
+import {uiStore, modelStore, serverStore, purchaseStore} from '../../../store';
 import {t} from '../../../locales';
 
 import {
@@ -678,6 +681,18 @@ export const ModelCard: React.FC<ModelCardProps> = observer(
         if (isActiveModel) {
           modelStore.manualReleaseContext();
         } else {
+          if (
+            (isMnnModel(model) || isMlxModel(model)) &&
+            __PLUS_STORE_GATE__ &&
+            !purchaseStore.plusUnlocked
+          ) {
+            openPlus({
+              onUnlocked: () => {
+                handlePress();
+              },
+            });
+            return;
+          }
           try {
             await modelStore.selectModel(model);
             if (uiStore.autoNavigatetoChat) {

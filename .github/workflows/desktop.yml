@@ -1,0 +1,80 @@
+name: Desktop macOS
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'desktop/**'
+      - '.github/workflows/desktop.yml'
+  pull_request:
+    paths:
+      - 'desktop/**'
+      - '.github/workflows/desktop.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  build-macos:
+    # Apple silicon runner: MLX Swift and the Metal toolchain need macOS 14+.
+    runs-on: macos-26
+    timeout-minutes: 360
+    steps:
+      - name: Check out code
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22.21.0'
+          cache: 'yarn'
+          cache-dependency-path: desktop/yarn.lock
+
+      - name: Install Yarn
+        run: npm install -g yarn
+
+      - name: Select Xcode and ensure Metal toolchain
+        run: |
+          set -euo pipefail
+          sudo xcode-select -s /Applications/Xcode.app
+          xcodebuild -version
+          if ! xcrun -sdk macosx metal --version >/dev/null 2>&1; then
+            xcodebuild -downloadComponent MetalToolchain
+          fi
+          xcrun -sdk macosx metal --version
+
+      - name: Install CMake
+        run: |
+          command -v cmake >/dev/null 2>&1 || brew install cmake
+          cmake --version
+
+      - name: Build native engines
+        env:
+          UCHQUN_ENGINE_WORK: ${{ runner.temp }}/limi-engines-build
+        run: bash desktop/engines/build-engines.sh
+
+      - name: Install desktop dependencies
+        working-directory: desktop
+        run: yarn install --frozen-lockfile
+
+      - name: Typecheck, build and test desktop app
+        working-directory: desktop
+        run: |
+          yarn typecheck
+          yarn build
+          yarn test
+
+      - name: Package macOS app (unsigned)
+        working-directory: desktop
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+        run: yarn dist:mac
+
+      - name: Upload macOS artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: uchqun-desktop-macos-arm64
+          path: |
+            desktop/release/*.dmg
+            desktop/release/*.zip
+          if-no-files-found: error

@@ -21,7 +21,7 @@ import {
   OpenAICompletionEngine,
 } from '../api/completionEngines';
 
-import {uiStore, hfStore} from '.';
+import {uiStore, hfStore, purchaseStore} from '.';
 import {serverStore} from './ServerStore';
 import {routerStore} from './RouterStore';
 import {chatSessionStore} from './ChatSessionStore';
@@ -80,6 +80,8 @@ import {omniModeGuardFor, TEXT_MODE_INSTRUCTION} from '../utils/omniMode';
 import type {OnboardingPalModelEntry} from './onboarding/onboardingPals';
 
 import {downloadManager, DownloadCancelledError} from '../services/downloads';
+import {createMnnContext, isMnnModel, MNN_ENGINE} from '../services/mnn';
+import {createMlxContext, isMlxModel, MLX_ENGINE} from '../services/mlx';
 import {classify, ClassifyPlatform} from '../services/deviceRules/classify';
 import {deriveUrl, parseDeviceRules} from '../services/deviceRules/parse';
 import {fetchRules} from '../services/deviceRules/rules';
@@ -1979,9 +1981,18 @@ class ModelStore {
         await this.releaseContext(true); // Clear active model and all related state
       }
 
-      // Delete the file from internal storage
+      // Delete the file from internal storage. Native-engine models are
+      // directories whose path points at config.json, so their folder goes
+      // with them.
+      let pathToDelete = filePath;
+      if (isMnnModel(_model) || isMlxModel(_model)) {
+        const separator = filePath.lastIndexOf('/');
+        if (separator > 0) {
+          pathToDelete = filePath.substring(0, separator);
+        }
+      }
       try {
-        await RNFS.unlink(filePath);
+        await RNFS.unlink(pathToDelete);
       } catch (err) {
         console.error('Failed to delete local model file:', err);
       }
@@ -3654,6 +3665,18 @@ class ModelStore {
       );
     }
 
+    // MNN-LLM models (Plus) have their own load path: they are directories
+    // run by the native MNN engine, not GGUF files handed to llama.rn.
+    if (isMnnModel(model)) {
+      return this.initMnnContext(model);
+    }
+
+    // MLX models (Plus) have their own load path on iOS: they are directories
+    // run by the native MLX Swift engine, not GGUF files handed to llama.rn.
+    if (isMlxModel(model)) {
+      return this.initMlxContext(model);
+    }
+
     // === Phase 1: Pre-flight checks OUTSIDE mutex ===
 
     // Mark intent immediately - this is the "last-one-wins" tracking
@@ -3809,6 +3832,236 @@ class ModelStore {
       const retrySettings = this.applyMemoryPlan(baseSettings, fallback);
       const ctx = await this.createLlamaContext(filePath, retrySettings);
       return {ctx, settings: retrySettings, plan: fallback};
+    }
+  };
+
+  /**
+   * Load an MNN-LLM model directory. Mirrors initContext's last-one-wins
+   * mutex flow, without the llama.rn pre-flight (memory plan, GGUF header,
+   * projector resolution) that only applies to GGUF files.
+   */
+  private initMnnContext = async (model: Model) => {
+    if (__PLUS_STORE_GATE__ && !purchaseStore.plusUnlocked) {
+      throw new Error(uiStore.l10n.models.mnn.plusRequired);
+    }
+    this.pendingModelId = model.id;
+    runInAction(() => {
+      this.isContextLoading = true;
+      this.loadingModel = model;
+    });
+    try {
+      const operationPromise = this.contextOperationMutex.then(async () => {
+        if (this.benchmarkActive) {
+          return null;
+        }
+        if (this.pendingModelId !== model.id) {
+          return null;
+        }
+        if (this.activeModelId === model.id && this.context) {
+          return this.context;
+        }
+        await this._releaseContextInternal();
+        await new Promise(resolve => setTimeout(resolve, 100));
+        return this.proceedWithMnnInitialization(model);
+      });
+      this.contextOperationMutex = operationPromise
+        .then(() => {})
+        .catch(() => {});
+      return await operationPromise;
+    } finally {
+      runInAction(() => {
+        this.isContextLoading = false;
+        this.loadingModel = undefined;
+      });
+    }
+  };
+
+  private proceedWithMnnInitialization = async (model: Model) => {
+    const configPath = await this.getModelFullPath(model);
+    if (!configPath) {
+      throw new Error('Model path is undefined');
+    }
+
+    runInAction(() => {
+      this.isMultimodalActive = false;
+      this.activeProjectionModelId = undefined;
+      this.multimodalDevice = undefined;
+      this.projectionGap = {kind: 'none'};
+    });
+
+    const tmpDir = `${RNFS.CachesDirectoryPath}/mnn_tmp`;
+    try {
+      if (!(await RNFS.exists(tmpDir))) {
+        await RNFS.mkdir(tmpDir);
+      }
+    } catch (error) {
+      console.warn('[ModelStore] Could not create MNN temp dir:', error);
+    }
+
+    try {
+      await this.markLoadAttempt(model.id);
+      const t0 = Date.now();
+      let threads = 4;
+      try {
+        threads = (await getRecommendedThreadCount()) || 4;
+      } catch {
+        // keep the safe default
+      }
+      const ctx = await createMnnContext({
+        configPath,
+        modelName: model.name,
+        modelSize: model.size,
+        threads,
+        tmpDir,
+      });
+      console.log('MNN init time: ', Date.now() - t0);
+      await this.clearLoadAttempt();
+
+      runInAction(() => {
+        this.lastCrashedModelId = undefined;
+        this.activeMemoryPlan = undefined;
+        this.context = ctx as unknown as LlamaContext;
+        this.engine = new LocalCompletionEngine(ctx as unknown as LlamaContext);
+        this.activeRemoteBinding = undefined;
+        this.activeContextSettings = undefined;
+        this.loadedModelBytes = model.size > 0 ? model.size : undefined;
+        this.setActiveModel(model.id);
+        this.pendingModelId = null;
+      });
+
+      return ctx;
+    } catch (error) {
+      console.error(
+        `Failed to initialize MNN model "${model.name}" (${model.id}):`,
+        error,
+      );
+      await this.clearLoadAttempt();
+      const errorState = createErrorState(error, 'modelInit', undefined, {
+        modelId: model.id,
+        modelName: model.name,
+        modelUrl: model.hfUrl,
+        modelSize: model.size,
+        contextParams: undefined,
+      });
+      runInAction(() => {
+        this.modelLoadError = errorState;
+      });
+      throw error;
+    } finally {
+      runInAction(() => {
+        this.lastUsedModelId = model.id;
+      });
+    }
+  };
+
+  /**
+   * Load an MLX model directory on iOS. Mirrors initMnnContext's
+   * last-one-wins mutex flow, without the llama.rn pre-flight.
+   */
+  private initMlxContext = async (model: Model) => {
+    if (__PLUS_STORE_GATE__ && !purchaseStore.plusUnlocked) {
+      throw new Error(uiStore.l10n.models.mlx.plusRequired);
+    }
+    this.pendingModelId = model.id;
+    runInAction(() => {
+      this.isContextLoading = true;
+      this.loadingModel = model;
+    });
+    try {
+      const operationPromise = this.contextOperationMutex.then(async () => {
+        if (this.benchmarkActive) {
+          return null;
+        }
+        if (this.pendingModelId !== model.id) {
+          return null;
+        }
+        if (this.activeModelId === model.id && this.context) {
+          return this.context;
+        }
+        await this._releaseContextInternal();
+        await new Promise(resolve => setTimeout(resolve, 100));
+        return this.proceedWithMlxInitialization(model);
+      });
+      this.contextOperationMutex = operationPromise
+        .then(() => {})
+        .catch(() => {});
+      return await operationPromise;
+    } finally {
+      runInAction(() => {
+        this.isContextLoading = false;
+        this.loadingModel = undefined;
+      });
+    }
+  };
+
+  private proceedWithMlxInitialization = async (model: Model) => {
+    const configPath = await this.getModelFullPath(model);
+    if (!configPath) {
+      throw new Error('Model path is undefined');
+    }
+
+    runInAction(() => {
+      this.isMultimodalActive = false;
+      this.activeProjectionModelId = undefined;
+      this.multimodalDevice = undefined;
+      this.projectionGap = {kind: 'none'};
+    });
+
+    const tmpDir = `${RNFS.CachesDirectoryPath}/mlx_tmp`;
+    try {
+      if (!(await RNFS.exists(tmpDir))) {
+        await RNFS.mkdir(tmpDir);
+      }
+    } catch (error) {
+      console.warn('[ModelStore] Could not create MLX temp dir:', error);
+    }
+
+    try {
+      await this.markLoadAttempt(model.id);
+      const t0 = Date.now();
+      const ctx = await createMlxContext({
+        configPath,
+        modelName: model.name,
+        modelSize: model.size,
+        tmpDir,
+      });
+      console.log('MLX init time: ', Date.now() - t0);
+      await this.clearLoadAttempt();
+
+      runInAction(() => {
+        this.lastCrashedModelId = undefined;
+        this.activeMemoryPlan = undefined;
+        this.context = ctx as unknown as LlamaContext;
+        this.engine = new LocalCompletionEngine(ctx as unknown as LlamaContext);
+        this.activeRemoteBinding = undefined;
+        this.activeContextSettings = undefined;
+        this.loadedModelBytes = model.size > 0 ? model.size : undefined;
+        this.setActiveModel(model.id);
+        this.pendingModelId = null;
+      });
+
+      return ctx;
+    } catch (error) {
+      console.error(
+        `Failed to initialize MLX model "${model.name}" (${model.id}):`,
+        error,
+      );
+      await this.clearLoadAttempt();
+      const errorState = createErrorState(error, 'modelInit', undefined, {
+        modelId: model.id,
+        modelName: model.name,
+        modelUrl: model.hfUrl,
+        modelSize: model.size,
+        contextParams: undefined,
+      });
+      runInAction(() => {
+        this.modelLoadError = errorState;
+      });
+      throw error;
+    } finally {
+      runInAction(() => {
+        this.lastUsedModelId = model.id;
+      });
     }
   };
 
@@ -4585,6 +4838,96 @@ class ModelStore {
       // An imported model is only as multimodal as the file sitting beside it.
       await this.linkLocalProjectionModels(observableModel);
     }
+  };
+
+  /**
+   * Register an imported MNN-LLM model folder (Plus engine). The folder is
+   * already copied into app storage and validated; `configPath` is its
+   * config.json.
+   */
+  addMnnModelDirectory = (configPath: string, name: string, size: number) => {
+    const defaultSettings = getLocalModelDefaultSettings();
+    const model: Model = {
+      id: uuidv4(),
+      author: '',
+      name,
+      size,
+      params: 0,
+      isDownloaded: true,
+      downloadUrl: '',
+      hfUrl: '',
+      progress: 0,
+      filename: `${name}/config.json`,
+      fullPath: configPath,
+      isLocal: true,
+      origin: ModelOrigin.LOCAL,
+      engine: MNN_ENGINE,
+      defaultChatTemplate: {...defaultSettings.chatTemplate},
+      chatTemplate: {...defaultSettings.chatTemplate},
+      defaultStopWords: [...(defaultSettings?.completionParams?.stop || [])],
+      stopWords: [...(defaultSettings?.completionParams?.stop || [])],
+      defaultCompletionSettings: defaultSettings.completionParams,
+      completionSettings: {...defaultSettings.completionParams},
+    };
+    runInAction(() => {
+      // Re-importing the same folder replaces the old record.
+      const existingIndex = this.models.findIndex(
+        m =>
+          (m.isLocal || m.origin === ModelOrigin.LOCAL) &&
+          m.fullPath === configPath,
+      );
+      if (existingIndex !== -1) {
+        this.models.splice(existingIndex, 1);
+      }
+      this.models.push(model);
+      this.refreshDownloadStatuses();
+    });
+    return model;
+  };
+
+  /**
+   * Register an imported MLX model folder (Plus engine, iOS). The folder is
+   * already copied into app storage and validated; `configPath` is its
+   * config.json.
+   */
+  addMlxModelDirectory = (configPath: string, name: string, size: number) => {
+    const defaultSettings = getLocalModelDefaultSettings();
+    const model: Model = {
+      id: uuidv4(),
+      author: '',
+      name,
+      size,
+      params: 0,
+      isDownloaded: true,
+      downloadUrl: '',
+      hfUrl: '',
+      progress: 0,
+      filename: `${name}/config.json`,
+      fullPath: configPath,
+      isLocal: true,
+      origin: ModelOrigin.LOCAL,
+      engine: MLX_ENGINE,
+      defaultChatTemplate: {...defaultSettings.chatTemplate},
+      chatTemplate: {...defaultSettings.chatTemplate},
+      defaultStopWords: [...(defaultSettings?.completionParams?.stop || [])],
+      stopWords: [...(defaultSettings?.completionParams?.stop || [])],
+      defaultCompletionSettings: defaultSettings.completionParams,
+      completionSettings: {...defaultSettings.completionParams},
+    };
+    runInAction(() => {
+      // Re-importing the same folder replaces the old record.
+      const existingIndex = this.models.findIndex(
+        m =>
+          (m.isLocal || m.origin === ModelOrigin.LOCAL) &&
+          m.fullPath === configPath,
+      );
+      if (existingIndex !== -1) {
+        this.models.splice(existingIndex, 1);
+      }
+      this.models.push(model);
+      this.refreshDownloadStatuses();
+    });
+    return model;
   };
 
   updateModelChatTemplate = (

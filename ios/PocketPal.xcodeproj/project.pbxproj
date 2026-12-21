@@ -7,6 +7,12 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		AA11BB22CC33DD44EE55F001 /* MlxLlmModule.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA11BB22CC33DD44EE55F010 /* MlxLlmModule.swift */; };
+		AA11BB22CC33DD44EE55F002 /* MlxLlmModule.m in Sources */ = {isa = PBXBuildFile; fileRef = AA11BB22CC33DD44EE55F011 /* MlxLlmModule.m */; };
+		AA11BB22CC33DD44EE55F003 /* MLXLLM in Frameworks */ = {isa = PBXBuildFile; productRef = AA11BB22CC33DD44EE55F030 /* MLXLLM */; };
+		AA11BB22CC33DD44EE55F004 /* MLXLMCommon in Frameworks */ = {isa = PBXBuildFile; productRef = AA11BB22CC33DD44EE55F031 /* MLXLMCommon */; };
+		AA11BB22CC33DD44EE55F005 /* MLXHuggingFace in Frameworks */ = {isa = PBXBuildFile; productRef = AA11BB22CC33DD44EE55F032 /* MLXHuggingFace */; };
+		AA11BB22CC33DD44EE55F006 /* Tokenizers in Frameworks */ = {isa = PBXBuildFile; productRef = AA11BB22CC33DD44EE55F033 /* Tokenizers */; };
 		07332F05959E4DB0A6228E3F /* JetBrainsMono-Regular.ttf in Resources */ = {isa = PBXBuildFile; fileRef = FF9D2CC3DF0F4073AB223CC1 /* JetBrainsMono-Regular.ttf */; };
 		12AF82A15E3F4E718F83B5CB /* Fraunces-Italic.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 5CA7744EABD04174A8E4568B /* Fraunces-Italic.ttf */; };
 		13B07FBF1A68108700A75B9A /* Images.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 13B07FB51A68108700A75B9A /* Images.xcassets */; };
@@ -61,6 +67,8 @@
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
+		AA11BB22CC33DD44EE55F010 /* MlxLlmModule.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = MlxLlmModule.swift; path = PocketPal/MlxLlmModule.swift; sourceTree = "<group>"; };
+		AA11BB22CC33DD44EE55F011 /* MlxLlmModule.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; name = MlxLlmModule.m; path = PocketPal/MlxLlmModule.m; sourceTree = "<group>"; };
 		13B07F961A680F5B00A75B9A /* PocketPal.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = PocketPal.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		13B07FB51A68108700A75B9A /* Images.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; name = Images.xcassets; path = PocketPal/Images.xcassets; sourceTree = "<group>"; };
 		13B07FB61A68108700A75B9A /* Info.plist */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.plist.xml; name = Info.plist; path = PocketPal/Info.plist; sourceTree = "<group>"; };
@@ -118,6 +126,10 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				AA11BB22CC33DD44EE55F003 /* MLXLLM in Frameworks */,
+				AA11BB22CC33DD44EE55F004 /* MLXLMCommon in Frameworks */,
+				AA11BB22CC33DD44EE55F005 /* MLXHuggingFace in Frameworks */,
+				AA11BB22CC33DD44EE55F006 /* Tokenizers in Frameworks */,
 				D2383657A264CC8550057BF7 /* Pods_PocketPal.framework in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -161,6 +173,8 @@
 				A86CF0D32EA57BE100BFFCEE /* LlamaContextWrapper.mm */,
 				A8B4FFDA2EA5736100CD3B4C /* DeepLinkModule.m */,
 				A8B4FFDB2EA5736100CD3B4C /* DeepLinkModule.swift */,
+				AA11BB22CC33DD44EE55F010 /* MlxLlmModule.swift */,
+				AA11BB22CC33DD44EE55F011 /* MlxLlmModule.m */,
 				A8B4FFCC2EA5731700CD3B4C /* AskPalIntent.swift */,
 				A8B4FFCD2EA5731700CD3B4C /* LlamaInferenceEngine.swift */,
 				A8B4FFCF2EA5731700CD3B4C /* OpenPalChatIntent.swift */,
@@ -271,6 +285,12 @@
 			dependencies = (
 			);
 			name = PocketPal;
+			packageProductDependencies = (
+				AA11BB22CC33DD44EE55F030 /* MLXLLM */,
+				AA11BB22CC33DD44EE55F031 /* MLXLMCommon */,
+				AA11BB22CC33DD44EE55F032 /* MLXHuggingFace */,
+				AA11BB22CC33DD44EE55F033 /* Tokenizers */,
+			);
 			productName = PocketPal;
 			productReference = 13B07F961A680F5B00A75B9A /* PocketPal.app */;
 			productType = "com.apple.product-type.application";
@@ -321,6 +341,10 @@
 				Base,
 			);
 			mainGroup = 83CBB9F61A601CBA00E9B192;
+			packageReferences = (
+				AA11BB22CC33DD44EE55F020 /* XCRemoteSwiftPackageReference "mlx-swift-lm" */,
+				AA11BB22CC33DD44EE55F021 /* XCRemoteSwiftPackageReference "swift-transformers" */,
+			);
 			productRefGroup = 83CBBA001A601CBA00E9B192 /* Products */;
 			projectDirPath = "";
 			projectRoot = "";
@@ -594,6 +618,8 @@
 				A8B4FFD42EA5731700CD3B4C /* AskPalIntent.swift in Sources */,
 				A8B4FFDC2EA5736100CD3B4C /* DeepLinkModule.swift in Sources */,
 				A8B4FFDD2EA5736100CD3B4C /* DeepLinkModule.m in Sources */,
+				AA11BB22CC33DD44EE55F001 /* MlxLlmModule.swift in Sources */,
+				AA11BB22CC33DD44EE55F002 /* MlxLlmModule.m in Sources */,
 				A86CF0D42EA57BE100BFFCEE /* LlamaContextWrapper.mm in Sources */,
 				A8B4FFD52EA5731700CD3B4C /* PalDataProvider.swift in Sources */,
 				A8B4FFD62EA5731700CD3B4C /* PocketPalShortcuts.swift in Sources */,
@@ -636,7 +662,7 @@
 				"DEVELOPMENT_TEAM[sdk=iphoneos*]" = MYXGXY23Y6;
 				ENABLE_BITCODE = NO;
 				INFOPLIST_FILE = PocketPal/Info.plist;
-				IPHONEOS_DEPLOYMENT_TARGET = 15.1;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
@@ -674,7 +700,7 @@
 				CURRENT_PROJECT_VERSION = 158;
 				"DEVELOPMENT_TEAM[sdk=iphoneos*]" = MYXGXY23Y6;
 				INFOPLIST_FILE = PocketPal/Info.plist;
-				IPHONEOS_DEPLOYMENT_TARGET = 15.1;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
@@ -776,7 +802,7 @@
 					"${PODS_ROOT}/React-featureflags",
 					"${PODS_ROOT}/React-renderercss",
 				);
-				IPHONEOS_DEPLOYMENT_TARGET = 15.1;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					/usr/lib/swift,
 					"$(inherited)",
@@ -884,7 +910,7 @@
 					"${PODS_ROOT}/React-featureflags",
 					"${PODS_ROOT}/React-renderercss",
 				);
-				IPHONEOS_DEPLOYMENT_TARGET = 15.1;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					/usr/lib/swift,
 					"$(inherited)",
@@ -1059,7 +1085,7 @@
 					"${PODS_ROOT}/React-featureflags",
 					"${PODS_ROOT}/React-renderercss",
 				);
-				IPHONEOS_DEPLOYMENT_TARGET = 15.1;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					/usr/lib/swift,
 					"$(inherited)",
@@ -1108,7 +1134,7 @@
 				CURRENT_PROJECT_VERSION = 158;
 				"DEVELOPMENT_TEAM[sdk=iphoneos*]" = MYXGXY23Y6;
 				INFOPLIST_FILE = PocketPal/Info.plist;
-				IPHONEOS_DEPLOYMENT_TARGET = 15.1;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
@@ -1200,6 +1226,48 @@
 			defaultConfigurationName = Release;
 		};
 /* End XCConfigurationList section */
+
+/* Begin XCRemoteSwiftPackageReference section */
+		AA11BB22CC33DD44EE55F020 /* XCRemoteSwiftPackageReference "mlx-swift-lm" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/ml-explore/mlx-swift-lm";
+			requirement = {
+				kind = exactVersion;
+				version = 3.33.0;
+			};
+		};
+		AA11BB22CC33DD44EE55F021 /* XCRemoteSwiftPackageReference "swift-transformers" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/huggingface/swift-transformers";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 1.4.0;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		AA11BB22CC33DD44EE55F030 /* MLXLLM */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = AA11BB22CC33DD44EE55F020 /* XCRemoteSwiftPackageReference "mlx-swift-lm" */;
+			productName = MLXLLM;
+		};
+		AA11BB22CC33DD44EE55F031 /* MLXLMCommon */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = AA11BB22CC33DD44EE55F020 /* XCRemoteSwiftPackageReference "mlx-swift-lm" */;
+			productName = MLXLMCommon;
+		};
+		AA11BB22CC33DD44EE55F032 /* MLXHuggingFace */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = AA11BB22CC33DD44EE55F020 /* XCRemoteSwiftPackageReference "mlx-swift-lm" */;
+			productName = MLXHuggingFace;
+		};
+		AA11BB22CC33DD44EE55F033 /* Tokenizers */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = AA11BB22CC33DD44EE55F021 /* XCRemoteSwiftPackageReference "swift-transformers" */;
+			productName = Tokenizers;
+		};
+/* End XCSwiftPackageProductDependency section */
 	};
 	rootObject = 83CBB9F71A601CBA00E9B192 /* Project object */;
 }

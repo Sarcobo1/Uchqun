@@ -17,6 +17,7 @@ import com.pocketpal.HardwareInfoPackage
 import com.pocketpal.NavigationBarPackage
 import com.pocketpal.SpeechStreamPackage
 import com.pocketpal.ApiServerPackage
+import com.pocketpal.MnnLlmPackage
 import com.pocketpal.download.DownloadPackage
 
 class MainApplication : Application(), ReactApplication {
@@ -33,6 +34,7 @@ class MainApplication : Application(), ReactApplication {
               add(NavigationBarPackage())
               add(SpeechStreamPackage())
               add(ApiServerPackage())
+              add(MnnLlmPackage())
             }
 
         override fun getJSMainModuleName(): String = "index"

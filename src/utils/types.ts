@@ -619,6 +619,11 @@ export interface Model {
   isLocal: boolean; // this need to be deprecated
   origin: ModelOrigin;
   modelType?: ModelType; // Type of model for multimodal support
+  /**
+   * Inference engine that runs this model. `mnn` models are MNN-LLM
+   * directories (Android, Plus); `mlx` models are MLX directories (iOS, Plus).
+   */
+  engine?: 'llama' | 'mnn' | 'mlx';
 
   // Multimodal support fields
   supportsMultimodal?: boolean; // Whether this model supports multimodal input

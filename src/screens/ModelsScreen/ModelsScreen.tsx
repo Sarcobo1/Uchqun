@@ -16,7 +16,7 @@ import {v4 as uuidv4} from 'uuid';
 import 'react-native-get-random-values';
 import {observer} from 'mobx-react-lite';
 import * as RNFS from '@dr.pogodin/react-native-fs';
-import {pick, types} from '@react-native-documents/picker';
+import {pick, pickDirectory, types} from '@react-native-documents/picker';
 import {Portal, Snackbar} from 'react-native-paper';
 
 import {useTheme} from '../../hooks';
@@ -28,6 +28,7 @@ import {HFModelSearch} from './HFModelSearch';
 import {ModelAccordion} from './ModelAccordion';
 import {
   DownloadErrorDialog,
+  EngineUpsell,
   ErrorSnackbar,
   ModelSettingsSheet,
   ModelErrorReportSheet,
@@ -35,15 +36,44 @@ import {
   ServerDetailsSheet,
 } from '../../components';
 
-import {uiStore, modelStore, hfStore, UIStore, serverStore, asrStore, ttsStore} from '../../store';
+import {
+  uiStore,
+  modelStore,
+  hfStore,
+  UIStore,
+  serverStore,
+  asrStore,
+  ttsStore,
+  purchaseStore,
+} from '../../store';
 
-import {L10nContext, isProjectionModel, formatBytes, hfAsModel} from '../../utils';
+import {
+  L10nContext,
+  isProjectionModel,
+  formatBytes,
+  hfAsModel,
+} from '../../utils';
 import {Model, ModelOrigin, ModelType} from '../../utils/types';
 import {ErrorState} from '../../utils/errors';
 import type {AsrTier} from '../../services/asr';
 import type {NeuralEngineId} from '../../store/TTSStore';
+import {openPlus} from '../../services/plus/gate';
+import {
+  importMnnModelDirectory,
+  isMnnEngineAvailable,
+} from '../../services/mnn';
+import {
+  importMlxModelDirectory,
+  isMlxEngineAvailable,
+} from '../../services/mlx';
 
-export type ModelCategory = 'hammasi' | 'llm' | 'omni' | 'stt' | 'tts' | 'projector';
+export type ModelCategory =
+  | 'hammasi'
+  | 'llm'
+  | 'omni'
+  | 'stt'
+  | 'tts'
+  | 'projector';
 
 interface ModelsScreenProps {
   route?: {
@@ -369,6 +399,151 @@ export const ModelsScreen: React.FC<ModelsScreenProps> = observer(({route}) => {
       .catch(e => console.log('No file picked, error: ', e.message));
   };
 
+  const handleAddMnnModel = async () => {
+    if (isCopyingModel) {
+      return;
+    }
+    if (__PLUS_STORE_GATE__ && !purchaseStore.plusUnlocked) {
+      openPlus({
+        onUnlocked: () => {
+          handleAddMnnModel();
+        },
+      });
+      return;
+    }
+    if (!(await isMnnEngineAvailable())) {
+      Alert.alert(
+        l10n.models.mnn.importFailedTitle,
+        l10n.models.mnn.unsupported,
+      );
+      return;
+    }
+    let treeUri: string;
+    try {
+      const result = await pickDirectory({requestLongTermAccess: false});
+      treeUri = result.uri;
+    } catch (e: any) {
+      // Dismissed picker: nothing to do.
+      console.log('No folder picked, error: ', e?.message);
+      return;
+    }
+    if (!treeUri) {
+      return;
+    }
+
+    const rawSegment = treeUri.split('/').filter(Boolean).pop() ?? '';
+    let decoded = rawSegment;
+    try {
+      decoded = decodeURIComponent(rawSegment);
+    } catch {
+      decoded = rawSegment;
+    }
+    if (decoded.includes(':')) {
+      decoded = decoded.split(':').pop() ?? decoded;
+    }
+    const baseName = (decoded.split('/').filter(Boolean).pop() ?? '')
+      .replace(/[^A-Za-z0-9._ -]/g, '_')
+      .slice(0, 48);
+    const folderName = baseName || `mnn_model_${Date.now()}`;
+
+    const permanentDir = `${RNFS.DocumentDirectoryPath}/models/local`;
+    if (!(await RNFS.exists(permanentDir))) {
+      await RNFS.mkdir(permanentDir);
+    }
+    let destPath = `${permanentDir}/${folderName}`;
+    let counter = 1;
+    while (await RNFS.exists(destPath)) {
+      destPath = `${permanentDir}/${folderName}_${counter}`;
+      counter += 1;
+    }
+
+    setIsCopyingModel(true);
+    try {
+      const info = await importMnnModelDirectory(treeUri, destPath);
+      modelStore.addMnnModelDirectory(info.configPath, info.name, info.size);
+    } catch (e) {
+      Alert.alert(
+        l10n.models.mnn.importFailedTitle,
+        `${l10n.models.mnn.importFailedMessage}\n\n${
+          e instanceof Error ? e.message : String(e)
+        }`,
+      );
+    } finally {
+      setIsCopyingModel(false);
+    }
+  };
+
+  const handleAddMlxModel = async () => {
+    if (isCopyingModel) {
+      return;
+    }
+    if (__PLUS_STORE_GATE__ && !purchaseStore.plusUnlocked) {
+      openPlus({
+        onUnlocked: () => {
+          handleAddMlxModel();
+        },
+      });
+      return;
+    }
+    if (!(await isMlxEngineAvailable())) {
+      Alert.alert(
+        l10n.models.mlx.importFailedTitle,
+        l10n.models.mlx.unsupported,
+      );
+      return;
+    }
+    let treeUri: string;
+    try {
+      const result = await pickDirectory({requestLongTermAccess: false});
+      treeUri = result.uri;
+    } catch (e: any) {
+      // Dismissed picker: nothing to do.
+      console.log('No folder picked, error: ', e?.message);
+      return;
+    }
+    if (!treeUri) {
+      return;
+    }
+
+    const rawSegment = treeUri.split('/').filter(Boolean).pop() ?? '';
+    let decoded = rawSegment;
+    try {
+      decoded = decodeURIComponent(rawSegment);
+    } catch {
+      decoded = rawSegment;
+    }
+    const baseName = (decoded.split('/').filter(Boolean).pop() ?? '')
+      .replace(/[^A-Za-z0-9._ -]/g, '_')
+      .slice(0, 48);
+    const folderName = baseName || `mlx_model_${Date.now()}`;
+
+    const permanentDir = `${RNFS.DocumentDirectoryPath}/models/local`;
+    if (!(await RNFS.exists(permanentDir))) {
+      await RNFS.mkdir(permanentDir);
+    }
+    let destPath = `${permanentDir}/${folderName}`;
+    let counter = 1;
+    while (await RNFS.exists(destPath)) {
+      destPath = `${permanentDir}/${folderName}_${counter}`;
+      counter += 1;
+    }
+
+    setIsCopyingModel(true);
+    try {
+      const info = await importMlxModelDirectory(treeUri, destPath);
+      modelStore.addMlxModelDirectory(info.configPath, info.name, info.size);
+    } catch (e) {
+      Alert.alert(
+        l10n.models.mlx.importFailedTitle,
+        `${l10n.models.mlx.importFailedMessage}\n\n${
+          e instanceof Error ? e.message : String(e)
+        }`,
+      );
+    } finally {
+      setIsCopyingModel(false);
+    }
+  };
+
   const activeModelId = modelStore.activeModel?.id;
   const models = modelStore.displayModels;
 
@@ -384,7 +559,8 @@ export const ModelsScreen: React.FC<ModelsScreenProps> = observer(({route}) => {
       filename: 'mmproj-LFM3-Omni-2B-BF16.gguf',
       name: 'LFM3-Omni Proyektori (BF16)',
       size: 853_000_000,
-      description: 'LFM3-Omni audio va ko\'rish proyektori (Ovozli suhbat uchun talab qilinadi)',
+      description:
+        "LFM3-Omni audio va ko'rish proyektori (Ovozli suhbat uchun talab qilinadi)",
       pairsWith: 'LFM3-Omni-2B',
     },
     {
@@ -393,7 +569,8 @@ export const ModelsScreen: React.FC<ModelsScreenProps> = observer(({route}) => {
       filename: 'mmproj-LFM3-Omni-2B-Q8_0.gguf',
       name: 'LFM3-Omni Proyektori (Q8_0)',
       size: 564_000_000,
-      description: 'LFM3-Omni uchun siqilgan yuqori tezlikdagi audio proyektori',
+      description:
+        'LFM3-Omni uchun siqilgan yuqori tezlikdagi audio proyektori',
       pairsWith: 'LFM3-Omni-2B',
     },
     {
@@ -411,7 +588,7 @@ export const ModelsScreen: React.FC<ModelsScreenProps> = observer(({route}) => {
       filename: 'mmproj-F16.gguf',
       name: 'Gemma Multimodal Proyektor (F16)',
       size: 985_654_080,
-      description: 'Gemma modeli uchun multimodal ko\'rish proyektori',
+      description: "Gemma modeli uchun multimodal ko'rish proyektori",
       pairsWith: 'Gemma Multimodal',
     },
   ];
@@ -567,7 +744,13 @@ export const ModelsScreen: React.FC<ModelsScreenProps> = observer(({route}) => {
   };
 
   const renderSTTSection = () => {
-    const tiers: {tier: AsrTier; name: string; size: string; badge: string; desc: string}[] = [
+    const tiers: {
+      tier: AsrTier;
+      name: string;
+      size: string;
+      badge: string;
+      desc: string;
+    }[] = [
       {
         tier: 'base',
         name: 'Whisper Base',
@@ -580,7 +763,7 @@ export const ModelsScreen: React.FC<ModelsScreenProps> = observer(({route}) => {
         name: 'Whisper Small',
         size: '~265 MB',
         badge: '🎯 Yuqori aniqlik (6GB+ RAM)',
-        desc: 'Shovqinli muhitda ham so\'zlarni va atamalarni yuqori aniqlikda taniydi.',
+        desc: "Shovqinli muhitda ham so'zlarni va atamalarni yuqori aniqlikda taniydi.",
       },
       {
         tier: 'large-turbo',
@@ -592,13 +775,17 @@ export const ModelsScreen: React.FC<ModelsScreenProps> = observer(({route}) => {
     ];
 
     const filteredTiers = tiers.filter(t =>
-      searchQuery ? t.name.toLowerCase().includes(searchQuery.toLowerCase()) : true,
+      searchQuery
+        ? t.name.toLowerCase().includes(searchQuery.toLowerCase())
+        : true,
     );
 
     return (
       <View style={{paddingBottom: 24}}>
         <Text style={styles.sectionTitle}>STT (Whisper) Modellar</Text>
-        <Text style={styles.sectionSub}>Ovozni matnga aylantirish uchun oflayn modellar</Text>
+        <Text style={styles.sectionSub}>
+          Ovozni matnga aylantirish uchun oflayn modellar
+        </Text>
         {filteredTiers.map(item => {
           const state = asrStore.downloadStates[item.tier];
           const progress = asrStore.downloadProgress[item.tier];
@@ -613,24 +800,47 @@ export const ModelsScreen: React.FC<ModelsScreenProps> = observer(({route}) => {
                   <Text style={styles.categoryCardTitle}>{item.name}</Text>
                   <Text style={styles.categoryCardSub}>{item.desc}</Text>
                 </View>
-                <View style={[styles.categoryCardBadge, isReady && styles.categoryCardBadgeActive]}>
-                  <Text style={[styles.categoryCardBadgeText, isReady && styles.categoryCardBadgeTextActive]}>
-                    {isReady ? (isSelected ? '✓ Faol' : 'O\'rnatilgan') : isDownloading ? 'Yuklanmoqda' : item.size}
+                <View
+                  style={[
+                    styles.categoryCardBadge,
+                    isReady && styles.categoryCardBadgeActive,
+                  ]}>
+                  <Text
+                    style={[
+                      styles.categoryCardBadgeText,
+                      isReady && styles.categoryCardBadgeTextActive,
+                    ]}>
+                    {isReady
+                      ? isSelected
+                        ? '✓ Faol'
+                        : "O'rnatilgan"
+                      : isDownloading
+                        ? 'Yuklanmoqda'
+                        : item.size}
                   </Text>
                 </View>
               </View>
 
               <View style={styles.categoryCardMeta}>
                 <Text style={styles.categoryCardMetaText}>{item.badge}</Text>
-                <Text style={styles.categoryCardMetaText}>Hajmi: {item.size}</Text>
+                <Text style={styles.categoryCardMetaText}>
+                  Hajmi: {item.size}
+                </Text>
               </View>
 
               {isDownloading && (
                 <View style={styles.categoryCardProgressContainer}>
                   <View style={styles.categoryCardProgressBar}>
-                    <View style={[styles.categoryCardProgressFill, {width: `${Math.round(progress * 100)}%`}]} />
+                    <View
+                      style={[
+                        styles.categoryCardProgressFill,
+                        {width: `${Math.round(progress * 100)}%`},
+                      ]}
+                    />
                   </View>
-                  <Text style={styles.categoryCardProgressText}>{Math.round(progress * 100)}%</Text>
+                  <Text style={styles.categoryCardProgressText}>
+                    {Math.round(progress * 100)}%
+                  </Text>
                 </View>
               )}
 
@@ -638,30 +848,62 @@ export const ModelsScreen: React.FC<ModelsScreenProps> = observer(({route}) => {
                 {isReady ? (
                   <>
                     <TouchableOpacity
-                      style={[styles.categoryCardBtn, isSelected ? styles.categoryCardBtnOutline : styles.categoryCardBtnPrimary]}
+                      style={[
+                        styles.categoryCardBtn,
+                        isSelected
+                          ? styles.categoryCardBtnOutline
+                          : styles.categoryCardBtnPrimary,
+                      ]}
                       onPress={() => asrStore.selectTier(item.tier)}>
-                      <Text style={[styles.categoryCardBtnText, !isSelected && styles.categoryCardBtnTextPrimary]}>
+                      <Text
+                        style={[
+                          styles.categoryCardBtnText,
+                          !isSelected && styles.categoryCardBtnTextPrimary,
+                        ]}>
                         {isSelected ? '✓ Tanlangan (Faol)' : 'Faol qilish'}
                       </Text>
                     </TouchableOpacity>
                     <TouchableOpacity
-                      style={[styles.categoryCardBtn, styles.categoryCardBtnDanger, {flex: 0.35}]}
+                      style={[
+                        styles.categoryCardBtn,
+                        styles.categoryCardBtnDanger,
+                        {flex: 0.35},
+                      ]}
                       onPress={() => asrStore.deleteModel(item.tier)}>
-                      <Text style={[styles.categoryCardBtnText, styles.categoryCardBtnTextDanger]}>O'chirish</Text>
+                      <Text
+                        style={[
+                          styles.categoryCardBtnText,
+                          styles.categoryCardBtnTextDanger,
+                        ]}>
+                        O'chirish
+                      </Text>
                     </TouchableOpacity>
                   </>
                 ) : isDownloading ? (
-                  <View style={[styles.categoryCardBtn, styles.categoryCardBtnOutline]}>
-                    <Text style={styles.categoryCardBtnText}>Yuklanmoqda...</Text>
+                  <View
+                    style={[
+                      styles.categoryCardBtn,
+                      styles.categoryCardBtnOutline,
+                    ]}>
+                    <Text style={styles.categoryCardBtnText}>
+                      Yuklanmoqda...
+                    </Text>
                   </View>
                 ) : (
                   <TouchableOpacity
-                    style={[styles.categoryCardBtn, styles.categoryCardBtnPrimary]}
+                    style={[
+                      styles.categoryCardBtn,
+                      styles.categoryCardBtnPrimary,
+                    ]}
                     onPress={async () => {
                       asrStore.setUserASROverride(true);
                       await asrStore.downloadModel(item.tier);
                     }}>
-                    <Text style={[styles.categoryCardBtnText, styles.categoryCardBtnTextPrimary]}>
+                    <Text
+                      style={[
+                        styles.categoryCardBtnText,
+                        styles.categoryCardBtnTextPrimary,
+                      ]}>
                       📥 Yuklab olish ({item.size})
                     </Text>
                   </TouchableOpacity>
@@ -698,7 +940,7 @@ export const ModelsScreen: React.FC<ModelsScreenProps> = observer(({route}) => {
         name: 'Supertonic TTS',
         size: '~65 MB',
         badge: '⚡ Tezkor ovoz',
-        desc: 'Kam resurs talab qiluvchi, o\'ta tez ishlovchi ovoz modeli.',
+        desc: "Kam resurs talab qiluvchi, o'ta tez ishlovchi ovoz modeli.",
         onDownload: () => ttsStore.downloadSupertonic(),
         onDelete: () => ttsStore.deleteSupertonic(),
       },
@@ -715,7 +957,7 @@ export const ModelsScreen: React.FC<ModelsScreenProps> = observer(({route}) => {
         id: 'phonon',
         name: 'Phonon TTS',
         size: '~75 MB',
-        badge: '🌐 Ko\'p tilli ovoz',
+        badge: "🌐 Ko'p tilli ovoz",
         desc: 'Turli tillarga moslashgan zamonaviy ovoz generatori.',
         onDownload: () => ttsStore.downloadPhonon(),
         onDelete: () => ttsStore.deletePhonon(),
@@ -723,20 +965,24 @@ export const ModelsScreen: React.FC<ModelsScreenProps> = observer(({route}) => {
       {
         id: 'system',
         name: 'Tizim ovozi (Platform)',
-        size: 'O\'rnatilgan',
+        size: "O'rnatilgan",
         badge: '📱 Telefon ovozi',
-        desc: 'Telefoningiz operatsion tizimidagi o\'rnatilgan standart ovoz.',
+        desc: "Telefoningiz operatsion tizimidagi o'rnatilgan standart ovoz.",
       },
     ];
 
     const filteredVoices = voices.filter(v =>
-      searchQuery ? v.name.toLowerCase().includes(searchQuery.toLowerCase()) : true,
+      searchQuery
+        ? v.name.toLowerCase().includes(searchQuery.toLowerCase())
+        : true,
     );
 
     return (
       <View style={{paddingBottom: 24}}>
         <Text style={styles.sectionTitle}>TTS (Ovozlar) Modellar</Text>
-        <Text style={styles.sectionSub}>Matnni tabiiy ovozda gapirish uchun modellar</Text>
+        <Text style={styles.sectionSub}>
+          Matnni tabiiy ovozda gapirish uchun modellar
+        </Text>
         {filteredVoices.map(item => {
           const isSystem = item.id === 'system';
           let state = 'not_installed';
@@ -767,24 +1013,45 @@ export const ModelsScreen: React.FC<ModelsScreenProps> = observer(({route}) => {
                   <Text style={styles.categoryCardTitle}>{item.name}</Text>
                   <Text style={styles.categoryCardSub}>{item.desc}</Text>
                 </View>
-                <View style={[styles.categoryCardBadge, isReady && styles.categoryCardBadgeActive]}>
-                  <Text style={[styles.categoryCardBadgeText, isReady && styles.categoryCardBadgeTextActive]}>
-                    {isReady ? 'O\'rnatilgan' : isDownloading ? 'Yuklanmoqda' : item.size}
+                <View
+                  style={[
+                    styles.categoryCardBadge,
+                    isReady && styles.categoryCardBadgeActive,
+                  ]}>
+                  <Text
+                    style={[
+                      styles.categoryCardBadgeText,
+                      isReady && styles.categoryCardBadgeTextActive,
+                    ]}>
+                    {isReady
+                      ? "O'rnatilgan"
+                      : isDownloading
+                        ? 'Yuklanmoqda'
+                        : item.size}
                   </Text>
                 </View>
               </View>
 
               <View style={styles.categoryCardMeta}>
                 <Text style={styles.categoryCardMetaText}>{item.badge}</Text>
-                <Text style={styles.categoryCardMetaText}>Hajmi: {item.size}</Text>
+                <Text style={styles.categoryCardMetaText}>
+                  Hajmi: {item.size}
+                </Text>
               </View>
 
               {isDownloading && (
                 <View style={styles.categoryCardProgressContainer}>
                   <View style={styles.categoryCardProgressBar}>
-                    <View style={[styles.categoryCardProgressFill, {width: `${Math.round(progress * 100)}%`}]} />
+                    <View
+                      style={[
+                        styles.categoryCardProgressFill,
+                        {width: `${Math.round(progress * 100)}%`},
+                      ]}
+                    />
                   </View>
-                  <Text style={styles.categoryCardProgressText}>{Math.round(progress * 100)}%</Text>
+                  <Text style={styles.categoryCardProgressText}>
+                    {Math.round(progress * 100)}%
+                  </Text>
                 </View>
               )}
 
@@ -792,37 +1059,70 @@ export const ModelsScreen: React.FC<ModelsScreenProps> = observer(({route}) => {
                 {isReady ? (
                   <>
                     <TouchableOpacity
-                      style={[styles.categoryCardBtn, styles.categoryCardBtnPrimary]}
+                      style={[
+                        styles.categoryCardBtn,
+                        styles.categoryCardBtnPrimary,
+                      ]}
                       onPress={() => {
                         ttsStore.setUserTTSOverride(true);
-                        ttsStore.play(`test-preview-${item.id}`, 'Salom! Men sizning PocketPal ovozli yordamchingizman.');
+                        ttsStore.play(
+                          `test-preview-${item.id}`,
+                          'Salom! Men sizning PocketPal ovozli yordamchingizman.',
+                        );
                       }}>
-                      <Text style={[styles.categoryCardBtnText, styles.categoryCardBtnTextPrimary]}>
+                      <Text
+                        style={[
+                          styles.categoryCardBtnText,
+                          styles.categoryCardBtnTextPrimary,
+                        ]}>
                         ▶ Ovozni eshitish
                       </Text>
                     </TouchableOpacity>
                     {!isSystem && item.onDelete && (
                       <TouchableOpacity
-                        style={[styles.categoryCardBtn, styles.categoryCardBtnDanger, {flex: 0.35}]}
+                        style={[
+                          styles.categoryCardBtn,
+                          styles.categoryCardBtnDanger,
+                          {flex: 0.35},
+                        ]}
                         onPress={item.onDelete}>
-                        <Text style={[styles.categoryCardBtnText, styles.categoryCardBtnTextDanger]}>O'chirish</Text>
+                        <Text
+                          style={[
+                            styles.categoryCardBtnText,
+                            styles.categoryCardBtnTextDanger,
+                          ]}>
+                          O'chirish
+                        </Text>
                       </TouchableOpacity>
                     )}
                   </>
                 ) : isDownloading ? (
-                  <View style={[styles.categoryCardBtn, styles.categoryCardBtnOutline]}>
-                    <Text style={styles.categoryCardBtnText}>Yuklanmoqda...</Text>
+                  <View
+                    style={[
+                      styles.categoryCardBtn,
+                      styles.categoryCardBtnOutline,
+                    ]}>
+                    <Text style={styles.categoryCardBtnText}>
+                      Yuklanmoqda...
+                    </Text>
                   </View>
                 ) : (
                   <TouchableOpacity
-                    style={[styles.categoryCardBtn, styles.categoryCardBtnPrimary]}
+                    style={[
+                      styles.categoryCardBtn,
+                      styles.categoryCardBtnPrimary,
+                    ]}
                     onPress={async () => {
                       ttsStore.setUserTTSOverride(true);
                       if (item.onDownload) {
                         await item.onDownload();
                       }
                     }}>
-                    <Text style={[styles.categoryCardBtnText, styles.categoryCardBtnTextPrimary]}>
+                    <Text
+                      style={[
+                        styles.categoryCardBtnText,
+                        styles.categoryCardBtnTextPrimary,
+                      ]}>
                       📥 Yuklab olish ({item.size})
                     </Text>
                   </TouchableOpacity>
@@ -863,7 +1163,7 @@ export const ModelsScreen: React.FC<ModelsScreenProps> = observer(({route}) => {
         name: m.name || m.filename,
         filename: m.filename,
         size: formatBytes(m.size || 0),
-        desc: 'Multimodal ko\'rish va audio proyektori',
+        desc: "Multimodal ko'rish va audio proyektori",
         pairsWith: 'Multimodal model',
         model: m,
       })),
@@ -880,7 +1180,9 @@ export const ModelsScreen: React.FC<ModelsScreenProps> = observer(({route}) => {
     return (
       <View style={{paddingBottom: 24}}>
         <Text style={styles.sectionTitle}>Proyektorlar (mmproj)</Text>
-        <Text style={styles.sectionSub}>Omni va ko'rish modellari uchun zarur proyektor fayllari</Text>
+        <Text style={styles.sectionSub}>
+          Omni va ko'rish modellari uchun zarur proyektor fayllari
+        </Text>
         {filteredProjectors.map(item => {
           const isDownloaded = item.model.isDownloaded;
           const isDownloading = modelStore.isDownloading(item.model.id);
@@ -893,48 +1195,102 @@ export const ModelsScreen: React.FC<ModelsScreenProps> = observer(({route}) => {
                   <Text style={styles.categoryCardTitle}>{item.name}</Text>
                   <Text style={styles.categoryCardSub}>{item.desc}</Text>
                 </View>
-                <View style={[styles.categoryCardBadge, isDownloaded && styles.categoryCardBadgeActive]}>
-                  <Text style={[styles.categoryCardBadgeText, isDownloaded && styles.categoryCardBadgeTextActive]}>
-                    {isDownloaded ? 'Yuklab olingan' : isDownloading ? 'Yuklanmoqda' : item.size}
+                <View
+                  style={[
+                    styles.categoryCardBadge,
+                    isDownloaded && styles.categoryCardBadgeActive,
+                  ]}>
+                  <Text
+                    style={[
+                      styles.categoryCardBadgeText,
+                      isDownloaded && styles.categoryCardBadgeTextActive,
+                    ]}>
+                    {isDownloaded
+                      ? 'Yuklab olingan'
+                      : isDownloading
+                        ? 'Yuklanmoqda'
+                        : item.size}
                   </Text>
                 </View>
               </View>
 
               <View style={styles.categoryCardMeta}>
-                <Text style={styles.categoryCardMetaText}>Fayl: {item.filename}</Text>
-                <Text style={styles.categoryCardMetaText}>Mos: {item.pairsWith}</Text>
+                <Text style={styles.categoryCardMetaText}>
+                  Fayl: {item.filename}
+                </Text>
+                <Text style={styles.categoryCardMetaText}>
+                  Mos: {item.pairsWith}
+                </Text>
               </View>
 
               {isDownloading && (
                 <View style={styles.categoryCardProgressContainer}>
                   <View style={styles.categoryCardProgressBar}>
-                    <View style={[styles.categoryCardProgressFill, {width: `${progress}%`}]} />
+                    <View
+                      style={[
+                        styles.categoryCardProgressFill,
+                        {width: `${progress}%`},
+                      ]}
+                    />
                   </View>
-                  <Text style={styles.categoryCardProgressText}>{Math.round(progress)}%</Text>
+                  <Text style={styles.categoryCardProgressText}>
+                    {Math.round(progress)}%
+                  </Text>
                 </View>
               )}
 
               <View style={styles.categoryCardActions}>
                 {isDownloaded ? (
                   <>
-                    <View style={[styles.categoryCardBtn, styles.categoryCardBtnOutline]}>
-                      <Text style={styles.categoryCardBtnText}>✓ Foydalanishga tayyor</Text>
+                    <View
+                      style={[
+                        styles.categoryCardBtn,
+                        styles.categoryCardBtnOutline,
+                      ]}>
+                      <Text style={styles.categoryCardBtnText}>
+                        ✓ Foydalanishga tayyor
+                      </Text>
                     </View>
                     <TouchableOpacity
-                      style={[styles.categoryCardBtn, styles.categoryCardBtnDanger, {flex: 0.35}]}
+                      style={[
+                        styles.categoryCardBtn,
+                        styles.categoryCardBtnDanger,
+                        {flex: 0.35},
+                      ]}
                       onPress={() => modelStore.deleteModel(item.model)}>
-                      <Text style={[styles.categoryCardBtnText, styles.categoryCardBtnTextDanger]}>O'chirish</Text>
+                      <Text
+                        style={[
+                          styles.categoryCardBtnText,
+                          styles.categoryCardBtnTextDanger,
+                        ]}>
+                        O'chirish
+                      </Text>
                     </TouchableOpacity>
                   </>
                 ) : isDownloading ? (
-                  <View style={[styles.categoryCardBtn, styles.categoryCardBtnOutline]}>
-                    <Text style={styles.categoryCardBtnText}>Yuklanmoqda ({Math.round(progress)}%)...</Text>
+                  <View
+                    style={[
+                      styles.categoryCardBtn,
+                      styles.categoryCardBtnOutline,
+                    ]}>
+                    <Text style={styles.categoryCardBtnText}>
+                      Yuklanmoqda ({Math.round(progress)}%)...
+                    </Text>
                   </View>
                 ) : (
                   <TouchableOpacity
-                    style={[styles.categoryCardBtn, styles.categoryCardBtnPrimary]}
-                    onPress={() => modelStore.checkSpaceAndDownload(item.model.id)}>
-                    <Text style={[styles.categoryCardBtnText, styles.categoryCardBtnTextPrimary]}>
+                    style={[
+                      styles.categoryCardBtn,
+                      styles.categoryCardBtnPrimary,
+                    ]}
+                    onPress={() =>
+                      modelStore.checkSpaceAndDownload(item.model.id)
+                    }>
+                    <Text
+                      style={[
+                        styles.categoryCardBtnText,
+                        styles.categoryCardBtnTextPrimary,
+                      ]}>
                       📥 Yuklab olish ({item.size})
                     </Text>
                   </TouchableOpacity>
@@ -962,15 +1318,22 @@ export const ModelsScreen: React.FC<ModelsScreenProps> = observer(({route}) => {
     return (
       <View style={{paddingBottom: 24}}>
         <View style={styles.omniBanner}>
-          <Text style={styles.omniBannerTitle}>⚡ Omni (To'g'ridan-to'g'ri nutq) Modellar</Text>
+          <Text style={styles.omniBannerTitle}>
+            ⚡ Omni (To'g'ridan-to'g'ri nutq) Modellar
+          </Text>
           <Text style={styles.omniBannerText}>
-            Omni modellar matn generatorlaridan farqli ravishda, ovozli xabarlarni to'g'ridan-to'g'ri tushunadi va alohida STT/TTS siz ovozda javob qaytaradi.{'\n\n'}
-            Muhim: Model ovozda to'g'ri ishlashi uchun uning proyektor fayli (mmproj-LFM3-Omni-2B-BF16.gguf) ham yuklangan bo'lishi SHART.
+            Omni modellar matn generatorlaridan farqli ravishda, ovozli
+            xabarlarni to'g'ridan-to'g'ri tushunadi va alohida STT/TTS siz
+            ovozda javob qaytaradi.{'\n\n'}
+            Muhim: Model ovozda to'g'ri ishlashi uchun uning proyektor fayli
+            (mmproj-LFM3-Omni-2B-BF16.gguf) ham yuklangan bo'lishi SHART.
           </Text>
         </View>
 
         <Text style={styles.sectionTitle}>1. Kerakli Proyektor (mmproj)</Text>
-        <Text style={styles.sectionSub}>Ovozli suhbat va eshitish uchun talab etiladi</Text>
+        <Text style={styles.sectionSub}>
+          Ovozli suhbat va eshitish uchun talab etiladi
+        </Text>
 
         <View style={styles.categoryCard}>
           <View style={styles.categoryCardHeader}>
@@ -978,41 +1341,72 @@ export const ModelsScreen: React.FC<ModelsScreenProps> = observer(({route}) => {
               <Text style={styles.categoryCardTitle}>{lfm3Proj.name}</Text>
               <Text style={styles.categoryCardSub}>{lfm3Proj.description}</Text>
             </View>
-            <View style={[styles.categoryCardBadge, projModel.isDownloaded && styles.categoryCardBadgeActive]}>
-              <Text style={[styles.categoryCardBadgeText, projModel.isDownloaded && styles.categoryCardBadgeTextActive]}>
-                {projModel.isDownloaded ? 'O\'rnatilgan' : formatBytes(lfm3Proj.size)}
+            <View
+              style={[
+                styles.categoryCardBadge,
+                projModel.isDownloaded && styles.categoryCardBadgeActive,
+              ]}>
+              <Text
+                style={[
+                  styles.categoryCardBadgeText,
+                  projModel.isDownloaded && styles.categoryCardBadgeTextActive,
+                ]}>
+                {projModel.isDownloaded
+                  ? "O'rnatilgan"
+                  : formatBytes(lfm3Proj.size)}
               </Text>
             </View>
           </View>
 
           <View style={styles.categoryCardMeta}>
-            <Text style={styles.categoryCardMetaText}>Fayl: {lfm3Proj.filename}</Text>
-            <Text style={styles.categoryCardMetaText}>Hajmi: {formatBytes(lfm3Proj.size)}</Text>
+            <Text style={styles.categoryCardMetaText}>
+              Fayl: {lfm3Proj.filename}
+            </Text>
+            <Text style={styles.categoryCardMetaText}>
+              Hajmi: {formatBytes(lfm3Proj.size)}
+            </Text>
           </View>
 
           {modelStore.isDownloading(projModel.id) && (
             <View style={styles.categoryCardProgressContainer}>
               <View style={styles.categoryCardProgressBar}>
-                <View style={[styles.categoryCardProgressFill, {width: `${projModel.progress || 0}%`}]} />
+                <View
+                  style={[
+                    styles.categoryCardProgressFill,
+                    {width: `${projModel.progress || 0}%`},
+                  ]}
+                />
               </View>
-              <Text style={styles.categoryCardProgressText}>{Math.round(projModel.progress || 0)}%</Text>
+              <Text style={styles.categoryCardProgressText}>
+                {Math.round(projModel.progress || 0)}%
+              </Text>
             </View>
           )}
 
           <View style={styles.categoryCardActions}>
             {projModel.isDownloaded ? (
-              <View style={[styles.categoryCardBtn, styles.categoryCardBtnOutline]}>
-                <Text style={styles.categoryCardBtnText}>✓ Proyektor tayyor</Text>
+              <View
+                style={[styles.categoryCardBtn, styles.categoryCardBtnOutline]}>
+                <Text style={styles.categoryCardBtnText}>
+                  ✓ Proyektor tayyor
+                </Text>
               </View>
             ) : modelStore.isDownloading(projModel.id) ? (
-              <View style={[styles.categoryCardBtn, styles.categoryCardBtnOutline]}>
-                <Text style={styles.categoryCardBtnText}>Yuklanmoqda ({Math.round(projModel.progress || 0)}%)...</Text>
+              <View
+                style={[styles.categoryCardBtn, styles.categoryCardBtnOutline]}>
+                <Text style={styles.categoryCardBtnText}>
+                  Yuklanmoqda ({Math.round(projModel.progress || 0)}%)...
+                </Text>
               </View>
             ) : (
               <TouchableOpacity
                 style={[styles.categoryCardBtn, styles.categoryCardBtnPrimary]}
                 onPress={() => modelStore.checkSpaceAndDownload(projModel.id)}>
-                <Text style={[styles.categoryCardBtnText, styles.categoryCardBtnTextPrimary]}>
+                <Text
+                  style={[
+                    styles.categoryCardBtnText,
+                    styles.categoryCardBtnTextPrimary,
+                  ]}>
                   📥 Proyektorni yuklab olish ({formatBytes(lfm3Proj.size)})
                 </Text>
               </TouchableOpacity>
@@ -1021,19 +1415,27 @@ export const ModelsScreen: React.FC<ModelsScreenProps> = observer(({route}) => {
         </View>
 
         <Text style={styles.sectionTitle}>2. Omni Asosiy Modellar</Text>
-        <Text style={styles.sectionSub}>GGUF modelini yuklab oling yoki mahalliy faylni tanlang</Text>
+        <Text style={styles.sectionSub}>
+          GGUF modelini yuklab oling yoki mahalliy faylni tanlang
+        </Text>
 
         {omniModels.length === 0 ? (
           <View style={styles.categoryCard}>
             <Text style={styles.categoryCardTitle}>LFM3-Omni-2B Modeli</Text>
             <Text style={styles.categoryCardSub}>
-              Hugging Face qidiruvidan "LiquidAI/LFM3-Omni-2B-GGUF" deb qidirib modelni qo'shishingiz yoki pastdagi ".gguf fayl tanlash" tugmasi orqali telefoningizdagi faylni yuklashingiz mumkin.
+              Hugging Face qidiruvidan "LiquidAI/LFM3-Omni-2B-GGUF" deb qidirib
+              modelni qo'shishingiz yoki pastdagi ".gguf fayl tanlash" tugmasi
+              orqali telefoningizdagi faylni yuklashingiz mumkin.
             </Text>
             <View style={[styles.categoryCardActions, {marginTop: 12}]}>
               <TouchableOpacity
                 style={[styles.categoryCardBtn, styles.categoryCardBtnPrimary]}
                 onPress={() => setHFSearchVisible(true)}>
-                <Text style={[styles.categoryCardBtnText, styles.categoryCardBtnTextPrimary]}>
+                <Text
+                  style={[
+                    styles.categoryCardBtnText,
+                    styles.categoryCardBtnTextPrimary,
+                  ]}>
                   🔍 Hugging Face dan qidirish
                 </Text>
               </TouchableOpacity>
@@ -1073,7 +1475,9 @@ export const ModelsScreen: React.FC<ModelsScreenProps> = observer(({route}) => {
   const ListHeader = () => (
     <View style={styles.headerSection}>
       <Text style={styles.screenTitle}>Modellar</Text>
-      <Text style={styles.screenSubtitle}>Telefoningizda ishlaydigan ochiq modellar</Text>
+      <Text style={styles.screenSubtitle}>
+        Telefoningizda ishlaydigan ochiq modellar
+      </Text>
       {/* Search bar */}
       <View style={styles.searchBar}>
         <TextInput
@@ -1085,7 +1489,10 @@ export const ModelsScreen: React.FC<ModelsScreenProps> = observer(({route}) => {
         />
       </View>
       {/* Category chips */}
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipsContainer}>
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        contentContainerStyle={styles.chipsContainer}>
         {CATEGORIES.map(cat => {
           const isActive = selectedCategory === cat.id;
           return (
@@ -1093,11 +1500,15 @@ export const ModelsScreen: React.FC<ModelsScreenProps> = observer(({route}) => {
               key={cat.id}
               style={[styles.chip, isActive && styles.chipActive]}
               onPress={() => setSelectedCategory(cat.id)}>
-              <Text style={isActive ? styles.chipTextActive : styles.chipText}>{cat.label}</Text>
+              <Text style={isActive ? styles.chipTextActive : styles.chipText}>
+                {cat.label}
+              </Text>
             </TouchableOpacity>
           );
         })}
       </ScrollView>
+
+      <EngineUpsell />
 
       {/* Quick shortcuts on Barchasi */}
       {selectedCategory === 'hammasi' && !searchQuery && (
@@ -1136,7 +1547,9 @@ export const ModelsScreen: React.FC<ModelsScreenProps> = observer(({route}) => {
       <TouchableOpacity style={styles.footerBtn} onPress={handleAddLocalModel}>
         <Text style={styles.footerBtnText}>.gguf fayl tanlash</Text>
       </TouchableOpacity>
-      <TouchableOpacity style={styles.footerBtn} onPress={() => setHFSearchVisible(true)}>
+      <TouchableOpacity
+        style={styles.footerBtn}
+        onPress={() => setHFSearchVisible(true)}>
         <Text style={styles.footerBtnText}>Hugging Face</Text>
       </TouchableOpacity>
     </View>
@@ -1238,6 +1651,8 @@ export const ModelsScreen: React.FC<ModelsScreenProps> = observer(({route}) => {
       <FABGroup
         onAddHFModel={() => setHFSearchVisible(true)}
         onAddLocalModel={handleAddLocalModel}
+        onAddMnnModel={handleAddMnnModel}
+        onAddMlxModel={handleAddMlxModel}
         onAddRemoteModel={handleAddRemoteModel}
         onManageServers={handleManageServers}
         hasServers={serverStore.servers.length > 0}

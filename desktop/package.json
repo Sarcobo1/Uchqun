@@ -1,0 +1,80 @@
+{
+  "name": "uchqun-desktop",
+  "productName": "Uchqun",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Local AI desktop app for macOS with llama.cpp, ik_llama.cpp and MLX engines",
+  "main": "dist/main/main.js",
+  "license": "MIT",
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.node.json --noEmit && tsc -p tsconfig.renderer.json --noEmit",
+    "build": "node scripts/build.mjs",
+    "start": "yarn build && electron .",
+    "pretest": "node scripts/build.mjs",
+    "test": "node --test test/plus.test.mjs test/models.test.mjs test/engines.test.mjs",
+    "dist:mac": "yarn build && electron-builder --mac --arm64",
+    "sign:license": "node scripts/sign-license.mjs"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "electron": "45.8.2",
+    "electron-builder": "26.18.0",
+    "esbuild": "0.28.2",
+    "typescript": "5.9.3"
+  },
+  "build": {
+    "appId": "ai.uchqun.desktop",
+    "productName": "Uchqun",
+    "directories": {
+      "output": "release",
+      "buildResources": "assets"
+    },
+    "files": [
+      "dist/**/*",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "resources/engines",
+        "to": "engines",
+        "filter": [
+          "**/*"
+        ]
+      },
+      {
+        "from": "config",
+        "to": "config",
+        "filter": [
+          "**/*"
+        ]
+      }
+    ],
+    "asar": true,
+    "mac": {
+      "category": "public.app-category.productivity",
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "arm64"
+          ]
+        },
+        {
+          "target": "zip",
+          "arch": [
+            "arm64"
+          ]
+        }
+      ],
+      "minimumSystemVersion": "14.0",
+      "hardenedRuntime": false,
+      "gatekeeperAssess": false,
+      "identity": null,
+      "icon": "assets/icon.png"
+    },
+    "dmg": {
+      "title": "Uchqun"
+    },
+    "artifactName": "Uchqun-${version}-${arch}.${ext}"
+  }
+}

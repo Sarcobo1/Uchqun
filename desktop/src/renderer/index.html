@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:;"
+    />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Uchqun</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <div id="app">
+      <header class="topbar">
+        <div class="brand">
+          <img src="./icon.png" alt="" class="brand-logo" />
+          <div>
+            <h1>Uchqun</h1>
+            <p class="brand-sub">Local AI on your Mac</p>
+          </div>
+        </div>
+        <div class="topbar-right">
+          <span id="plus-pill" class="pill">Free</span>
+          <button id="open-plus" type="button" class="btn btn-ghost">Plus</button>
+        </div>
+      </header>
+
+      <main class="layout">
+        <aside class="sidebar">
+          <section class="panel">
+            <div class="panel-head">
+              <h2>Engine</h2>
+            </div>
+            <div id="engine-list" class="engine-list"></div>
+          </section>
+
+          <section class="panel models-panel">
+            <div class="panel-head">
+              <h2>Models</h2>
+              <div class="panel-actions">
+                <button id="add-gguf" type="button" class="btn btn-small">+ GGUF</button>
+                <button id="add-mlx" type="button" class="btn btn-small">+ MLX</button>
+              </div>
+            </div>
+            <div id="model-list" class="model-list"></div>
+          </section>
+        </aside>
+
+        <section class="chat-panel">
+          <div class="chat-head">
+            <div class="chat-head-info">
+              <div id="active-title" class="active-title">No model loaded</div>
+              <div id="engine-note" class="active-sub"></div>
+            </div>
+            <div class="chat-head-actions">
+              <button id="load-btn" type="button" class="btn btn-primary">Load model</button>
+              <button id="unload-btn" type="button" class="btn btn-ghost hidden">Unload</button>
+            </div>
+          </div>
+
+          <div id="chat-scroll" class="chat-scroll">
+            <div id="messages" class="messages"></div>
+          </div>
+
+          <div id="status" class="status hidden"></div>
+
+          <form id="composer" class="composer">
+            <div class="composer-row">
+              <textarea
+                id="prompt"
+                rows="2"
+                placeholder="Write a message..."
+                disabled
+              ></textarea>
+              <div class="composer-buttons">
+                <button id="send-btn" type="submit" class="btn btn-primary" disabled>
+                  Send
+                </button>
+                <button id="stop-btn" type="button" class="btn btn-danger hidden">
+                  Stop
+                </button>
+              </div>
+            </div>
+            <div class="composer-params">
+              <label class="field">
+                <span>Temperature <b id="temp-val">0.70</b></span>
+                <input
+                  id="temperature"
+                  type="range"
+                  min="0"
+                  max="2"
+                  step="0.05"
+                  value="0.7"
+                />
+              </label>
+              <label class="field">
+                <span>Max tokens <b id="maxtok-val">1024</b></span>
+                <input
+                  id="max-tokens"
+                  type="range"
+                  min="128"
+                  max="4096"
+                  step="128"
+                  value="1024"
+                />
+              </label>
+            </div>
+          </form>
+        </section>
+      </main>
+    </div>
+
+    <div
+      id="modal"
+      class="modal hidden"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="modal-title"
+    >
+      <div class="modal-card">
+        <div class="modal-head">
+          <h2 id="modal-title">Uchqun Plus</h2>
+          <button id="modal-close" type="button" class="btn btn-ghost btn-small">
+            Close
+          </button>
+        </div>
+        <div id="plus-modal-body" class="modal-body"></div>
+      </div>
+    </div>
+
+    <script src="./renderer.js"></script>
+  </body>
+</html>

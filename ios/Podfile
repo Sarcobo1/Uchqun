@@ -14,8 +14,8 @@ require Pod::Executable.execute_command('node', ['-p',
     {paths: [process.argv[1]]},
   )', __dir__]).strip
 
-# Log the minimum iOS version
-ios_version = min_ios_version_supported
+# MLX Swift (mlx-swift-lm) requires iOS 17.0.
+ios_version = '17.0'
 Pod::UI.puts "📱 Minimum iOS version supported: #{ios_version}".green
 
 platform :ios, ios_version
