@@ -64,6 +64,18 @@ jobs:
           yarn build
           yarn test
 
+      - name: Download small smoke-test models
+        working-directory: desktop
+        run: bash scripts/download-smoke-models.sh .smoke-models
+
+      - name: Run native engine smoke benchmark
+        working-directory: desktop
+        timeout-minutes: 30
+        env:
+          UCHQUN_SMOKE_GGUF: .smoke-models/gguf/Qwen2.5-0.5B-Instruct-Q4_K_M.gguf
+          UCHQUN_SMOKE_MLX_DIR: .smoke-models/mlx
+        run: node scripts/smoke-engines.mjs
+
       - name: Package macOS app (unsigned)
         working-directory: desktop
         env:
