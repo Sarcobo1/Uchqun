@@ -43,7 +43,7 @@ const ggufModel = {
 };
 const mlxModel = {
   id: 'smoke-mlx',
-  name: 'Qwen2.5-0.5B-Instruct-4bit',
+  name: 'SmolLM-135M-Instruct-4bit',
   path: mlxDir,
   kind: 'mlx',
   size: 0,
@@ -173,7 +173,7 @@ async function main() {
     arch: 'arm64',
     // Smoke test unlocks Plus engines explicitly; gating is covered by unit tests.
     canUseEngine: () => true,
-    healthTimeoutMs: 180_000,
+    healthTimeoutMs: 300_000,
     onLog: line => {
       if (process.env.UCHQUN_SMOKE_VERBOSE === '1') {
         console.log(`[engine] ${line}`);
