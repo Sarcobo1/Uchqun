@@ -50,7 +50,7 @@ jobs:
 
       - name: Build native engines
         env:
-          UCHQUN_ENGINE_WORK: ${{ runner.temp }}/limi-engines-build
+          UCHQUN_ENGINE_WORK: ${{ runner.temp }}/uchqun-engines-build
         run: bash desktop/engines/build-engines.sh
 
       - name: Install desktop dependencies
