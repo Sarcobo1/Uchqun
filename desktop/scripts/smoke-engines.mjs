@@ -22,6 +22,15 @@ const ggufPath = path.resolve(
       'Qwen2.5-0.5B-Instruct-Q4_K_M.gguf',
     ),
 );
+const smolGgufPath = path.resolve(
+  process.env.UCHQUN_SMOKE_SMOLLM_GGUF ||
+    path.join(
+      desktopDir,
+      '.smoke-models',
+      'gguf',
+      'SmolLM-135M-Instruct.Q4_K_M.gguf',
+    ),
+);
 const mlxDir = path.resolve(
   process.env.UCHQUN_SMOKE_MLX_DIR ||
     path.join(desktopDir, '.smoke-models', 'mlx'),
@@ -39,6 +48,14 @@ const ggufModel = {
   path: ggufPath,
   kind: 'gguf',
   size: existsSync(ggufPath) ? statSync(ggufPath).size : 0,
+  addedAt: now,
+};
+const smolGgufModel = {
+  id: 'smoke-gguf-smollm',
+  name: 'SmolLM-135M-Instruct-Q4_K_M',
+  path: smolGgufPath,
+  kind: 'gguf',
+  size: existsSync(smolGgufPath) ? statSync(smolGgufPath).size : 0,
   addedAt: now,
 };
 const mlxModel = {
@@ -152,6 +169,7 @@ async function main() {
   for (const [label, target] of [
     ['engine directory', engineRoot],
     ['GGUF model', ggufPath],
+    ['SmolLM GGUF model', smolGgufPath],
     ['MLX model directory', mlxDir],
   ]) {
     if (!existsSync(target)) {
@@ -164,7 +182,7 @@ async function main() {
     `Machine: arch=${info.arch} cpu="${info.cpu}" memory=${info.memoryGb}GB`,
   );
   console.log(
-    `Models: gguf=${path.basename(ggufPath)} mlx=${path.basename(mlxDir)}`,
+    `Models: gguf=${path.basename(ggufPath)} smollm_gguf=${path.basename(smolGgufPath)} mlx=${path.basename(mlxDir)}`,
   );
 
   const manager = new EngineManager({
@@ -190,6 +208,16 @@ async function main() {
     {
       engineId: 'ikllamacpp',
       model: ggufModel,
+      options: {ctxSize: 1024, gpuLayers: 0},
+    },
+    {
+      engineId: 'llamacpp',
+      model: smolGgufModel,
+      options: {ctxSize: 1024, gpuLayers: 99},
+    },
+    {
+      engineId: 'ikllamacpp',
+      model: smolGgufModel,
       options: {ctxSize: 1024, gpuLayers: 0},
     },
     {
