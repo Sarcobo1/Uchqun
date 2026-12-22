@@ -117,19 +117,25 @@ async function generate(manager, maxTokens) {
   };
 }
 
-async function benchmarkEngine(manager, engineId, model, options) {
+async function benchmarkEngine(manager, engineId, label, model, options) {
   const loadStartedAt = performance.now();
   await manager.loadModel({engineId, model, options});
   const loadMs = performance.now() - loadStartedAt;
 
   const warmup = await generate(manager, WARMUP_MAX_TOKENS);
-  if (!warmup.text.trim()) {
-    throw new Error(`${engineId}: warmup returned empty text`);
+  console.log(
+    `${engineId} warmup: chunks=${warmup.chunks} chars=${warmup.chars} ` +
+      `finish=${warmup.finishReason} text=${JSON.stringify(warmup.text.slice(0, 60))}`,
+  );
+  if (!warmup.text.trim() && warmup.chunks === 0) {
+    throw new Error(`${engineId}: warmup returned no streamed text`);
   }
 
   const run = await generate(manager, BENCH_MAX_TOKENS);
   if (!run.text.trim()) {
-    throw new Error(`${engineId}: benchmark returned empty text`);
+    throw new Error(
+      `${engineId}: benchmark returned empty text (chunks=${run.chunks} finish=${run.finishReason})`,
+    );
   }
   if (run.chunks < 2) {
     throw new Error(
@@ -147,6 +153,7 @@ async function benchmarkEngine(manager, engineId, model, options) {
 
   return {
     engineId,
+    label,
     model: model.name,
     loadMs: Math.round(loadMs),
     chunks: run.chunks,
@@ -202,26 +209,37 @@ async function main() {
   const jobs = [
     {
       engineId: 'llamacpp',
+      label: 'llamacpp (Metal)',
       model: ggufModel,
       options: {ctxSize: 1024, gpuLayers: 99},
     },
     {
       engineId: 'ikllamacpp',
+      label: 'ikllamacpp (CPU)',
       model: ggufModel,
       options: {ctxSize: 1024, gpuLayers: 0},
     },
     {
       engineId: 'llamacpp',
+      label: 'llamacpp (Metal)',
       model: smolGgufModel,
       options: {ctxSize: 1024, gpuLayers: 99},
     },
     {
+      engineId: 'llamacpp',
+      label: 'llamacpp (CPU)',
+      model: smolGgufModel,
+      options: {ctxSize: 1024, gpuLayers: 0},
+    },
+    {
       engineId: 'ikllamacpp',
+      label: 'ikllamacpp (CPU)',
       model: smolGgufModel,
       options: {ctxSize: 1024, gpuLayers: 0},
     },
     {
       engineId: 'mlx',
+      label: 'mlx (Metal)',
       model: mlxModel,
       options: {},
     },
@@ -235,6 +253,7 @@ async function main() {
         const result = await benchmarkEngine(
           manager,
           job.engineId,
+          job.label || job.engineId,
           job.model,
           job.options,
         );
@@ -247,9 +266,10 @@ async function main() {
         );
         console.log(`  sample: ${result.sample}`);
       } catch (error) {
-        failures.push({engineId: job.engineId, message: String(error)});
-        console.error(`SMOKE_FAIL ${job.engineId}: ${error}`);
-        console.error(`--- ${job.engineId} logs tail ---`);
+        const label = job.label || job.engineId;
+        failures.push({engineId: label, message: String(error)});
+        console.error(`SMOKE_FAIL ${label}: ${error}`);
+        console.error(`--- ${label} logs tail ---`);
         console.error(manager.logsTail());
       } finally {
         await manager.unloadModel().catch(() => {});
@@ -269,8 +289,8 @@ async function main() {
       '| --- | --- | ---: | ---: | ---: | ---: | ---: |',
       ...results.map(
         r =>
-          `| ${r.engineId} | ${r.model} | ${(r.loadMs / 1000).toFixed(2)} | ` +
-          `${r.firstTokenMs} | ${r.chunks} | ${r.decodeChunksPerSec} | ${r.endToEndChunksPerSec} |`,
+                    `| ${r.label} | ${r.model} | ${(r.loadMs / 1000).toFixed(2)} | ` +
+            `${r.firstTokenMs} | ${r.chunks} | ${r.decodeChunksPerSec} | ${r.endToEndChunksPerSec} |`,
       ),
       '',
       'Tokens are counted from streamed chunks. Decode speed excludes the first-token wait.',

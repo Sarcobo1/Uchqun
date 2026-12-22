@@ -75,6 +75,7 @@ jobs:
           UCHQUN_SMOKE_GGUF: .smoke-models/gguf/Qwen2.5-0.5B-Instruct-Q4_K_M.gguf
           UCHQUN_SMOKE_SMOLLM_GGUF: .smoke-models/gguf/SmolLM-135M-Instruct.Q4_K_M.gguf
           UCHQUN_SMOKE_MLX_DIR: .smoke-models/mlx
+          UCHQUN_SMOKE_VERBOSE: '1'
         run: node scripts/smoke-engines.mjs
 
       - name: Package macOS app (unsigned)
