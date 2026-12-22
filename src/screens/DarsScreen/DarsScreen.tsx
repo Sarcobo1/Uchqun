@@ -542,7 +542,9 @@ export const DarsScreen: React.FC = observer(() => {
   const [currentStep, setCurrentStep] = useState(0);
   const [isPlaying, setIsPlaying] = useState(false);
   const [speed, setSpeed] = useState<'1.0x' | '1.5x' | '2.0x'>('1.0x');
-  const [voiceNarration, setVoiceNarration] = useState(true);
+  // Off by default: the lesson audio starts only when the user asks for it
+  // (the play button or the "Ovozli tushuntirish" switch).
+  const [voiceNarration, setVoiceNarration] = useState(false);
   const [stepVerification, setStepVerification] = useState(true);
 
   // Custom topic creator state

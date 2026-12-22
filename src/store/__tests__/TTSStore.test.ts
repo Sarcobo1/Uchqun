@@ -435,7 +435,6 @@ describe('TTSStore', () => {
       const config = (makePersistable as jest.Mock).mock.calls[0][1];
       expect(config.properties).toEqual(
         expect.arrayContaining([
-          'autoSpeakEnabled',
           'currentVoice',
           'supertonicSteps',
           'supertonicLanguage',

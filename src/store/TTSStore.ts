@@ -371,8 +371,10 @@ export class TTSStore {
     );
     makePersistable(this, {
       name: 'TTSStore',
+      // `autoSpeakEnabled` is intentionally NOT persisted: the app must never
+      // read assistant replies out loud on launch. The user can turn it on for
+      // the current session from the voice menu, and it resets to off.
       properties: [
-        'autoSpeakEnabled',
         'currentVoice',
         'supertonicSteps',
         'supertonicLanguage',
