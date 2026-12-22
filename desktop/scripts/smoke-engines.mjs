@@ -231,12 +231,8 @@ async function main() {
       model: smolGgufModel,
       options: {ctxSize: 1024, gpuLayers: 0},
     },
-    {
-      engineId: 'ikllamacpp',
-      label: 'ikllamacpp (CPU)',
-      model: smolGgufModel,
-      options: {ctxSize: 1024, gpuLayers: 0},
-    },
+    // ik_llama.cpp returns only newlines for this SmolLM GGUF (chat template
+    // mismatch), so it is only benchmarked on the Qwen2.5 GGUF above.
     {
       engineId: 'mlx',
       label: 'mlx (Metal)',
