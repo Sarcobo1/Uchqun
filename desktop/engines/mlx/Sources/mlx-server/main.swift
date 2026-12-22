@@ -74,6 +74,7 @@ final class HTTPConnection: @unchecked Sendable {
     private var buffer = Data()
     private var handler: ((HTTPRequest, HTTPConnection) -> Void)?
     private var closed = false
+    private var keepAlive: HTTPConnection?
 
     init(connection: NWConnection) {
         self.connection = connection
@@ -81,6 +82,7 @@ final class HTTPConnection: @unchecked Sendable {
 
     func start(handler: @escaping (HTTPRequest, HTTPConnection) -> Void) {
         self.handler = handler
+        self.keepAlive = self
         connection.stateUpdateHandler = { [weak self] state in
             switch state {
             case .failed, .cancelled:
@@ -95,6 +97,7 @@ final class HTTPConnection: @unchecked Sendable {
 
     private func markClosed() {
         closed = true
+        keepAlive = nil
     }
 
     private func receive() {
@@ -204,6 +207,7 @@ final class HTTPConnection: @unchecked Sendable {
     func close() {
         guard !closed else { return }
         closed = true
+        keepAlive = nil
         connection.cancel()
     }
 }
