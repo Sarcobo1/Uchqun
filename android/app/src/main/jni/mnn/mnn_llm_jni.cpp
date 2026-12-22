@@ -38,7 +38,7 @@ namespace {
 // Java Strings are UTF-16; JNI's GetStringUTFChars returns modified UTF-8,
 // which MNN's tokenizer does not accept for 4-byte characters (emoji). Convert
 // properly in both directions.
-std::string jstringToUtf8(JNIEnv* env, jstring jstr) {
+[[maybe_unused]] std::string jstringToUtf8(JNIEnv* env, jstring jstr) {
     if (jstr == nullptr) {
         return {};
     }
@@ -78,7 +78,7 @@ std::string jstringToUtf8(JNIEnv* env, jstring jstr) {
     return out;
 }
 
-jstring utf8ToJstring(JNIEnv* env, const std::string& utf8) {
+[[maybe_unused]] jstring utf8ToJstring(JNIEnv* env, const std::string& utf8) {
     std::u16string out;
     out.reserve(utf8.size());
     size_t i = 0;
