@@ -285,8 +285,8 @@ async function main() {
       '| --- | --- | ---: | ---: | ---: | ---: | ---: |',
       ...results.map(
         r =>
-                    `| ${r.label} | ${r.model} | ${(r.loadMs / 1000).toFixed(2)} | ` +
-            `${r.firstTokenMs} | ${r.chunks} | ${r.decodeChunksPerSec} | ${r.endToEndChunksPerSec} |`,
+          `| ${r.label} | ${r.model} | ${(r.loadMs / 1000).toFixed(2)} | ` +
+          `${r.firstTokenMs} | ${r.chunks} | ${r.decodeChunksPerSec} | ${r.endToEndChunksPerSec} |`,
       ),
       '',
       'Tokens are counted from streamed chunks. Decode speed excludes the first-token wait.',
