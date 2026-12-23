@@ -53,8 +53,18 @@ export const DetailsView = ({hfModel}: DetailsViewProps) => {
   const [downloadProgress, setDownloadProgress] = useState(0);
   const [downloadError, setDownloadError] = useState<string | null>(null);
 
+  const alreadyDownloadedEngine =
+    engineType !== null &&
+    modelStore.models.some(
+      m => m.engine === engineType && m.repo === hfModel.id && m.isDownloaded,
+    );
+
   const handleDownloadFolder = async () => {
     if (!engineType) {
+      return;
+    }
+    if (alreadyDownloadedEngine) {
+      setDownloadError('This model is already downloaded.');
       return;
     }
     if (!isPlusUnlocked()) {
@@ -194,7 +204,7 @@ export const DetailsView = ({hfModel}: DetailsViewProps) => {
         <View style={{padding: 16}}>
           <TouchableOpacity
             onPress={handleDownloadFolder}
-            disabled={isDownloadingFolder}
+            disabled={isDownloadingFolder || alreadyDownloadedEngine}
             style={{
               padding: 12,
               backgroundColor: '#4CAF50',
@@ -204,6 +214,10 @@ export const DetailsView = ({hfModel}: DetailsViewProps) => {
             {isDownloadingFolder ? (
               <Text style={{color: '#fff', fontWeight: 'bold'}}>
                 {Math.round(downloadProgress)}%
+              </Text>
+            ) : alreadyDownloadedEngine ? (
+              <Text style={{color: '#fff', fontWeight: 'bold'}}>
+                Already downloaded
               </Text>
             ) : (
               <Text style={{color: '#fff', fontWeight: 'bold'}}>

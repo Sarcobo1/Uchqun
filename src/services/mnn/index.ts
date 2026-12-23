@@ -142,7 +142,7 @@ const buildRuntimeConfigJson = (options: MnnContextOptions): string => {
     thread_num: Math.max(1, Math.floor(options.threads ?? 4)),
     precision: 'low',
     memory: 'low',
-    use_mmap: true,
+    use_mmap: false,
     reuse_kv: false,
     prompt_cache: false,
   };

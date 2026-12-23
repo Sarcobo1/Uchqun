@@ -3898,10 +3898,17 @@ class ModelStore {
         'visual_model',
         'audio_model',
         'embedding_model',
+        'embedding_file',
+        'lm_model',
+        'llm_config',
       ];
       for (const field of fields) {
         const value = parsed[field];
         if (typeof value !== 'string' || value.length === 0) {
+          continue;
+        }
+        // block_model is a pattern (contains {idx}); skip existence check.
+        if (value.includes('{')) {
           continue;
         }
         const relative = value.replace(/^\.\//, '');
@@ -3909,6 +3916,19 @@ class ModelStore {
         if (!(await RNFS.exists(candidate))) {
           throw new Error(
             `MNN model is missing a referenced file: ${relative}`,
+          );
+        }
+      }
+      // Ensure llm_config.json (model structure) exists: default name if absent.
+      const llmConfigName =
+        typeof parsed.llm_config === 'string' && parsed.llm_config.length > 0
+          ? parsed.llm_config.replace(/^\.\//, '')
+          : 'llm_config.json';
+      if (!llmConfigName.includes('{')) {
+        const llmConfigPath = `${dirPath}/${llmConfigName}`;
+        if (!(await RNFS.exists(llmConfigPath))) {
+          throw new Error(
+            `MNN model is missing a referenced file: ${llmConfigName}`,
           );
         }
       }
@@ -3940,7 +3960,7 @@ class ModelStore {
       const t0 = Date.now();
       let threads = 4;
       try {
-        threads = (await getRecommendedThreadCount()) || 4;
+        threads = Math.min((await getRecommendedThreadCount()) || 4, 4);
       } catch {
         // keep the safe default
       }
@@ -4882,7 +4902,12 @@ class ModelStore {
    * already copied into app storage and validated; `configPath` is its
    * config.json.
    */
-  addMnnModelDirectory = (configPath: string, name: string, size: number) => {
+  addMnnModelDirectory = (
+    configPath: string,
+    name: string,
+    size: number,
+    repoId?: string,
+  ) => {
     const defaultSettings = getLocalModelDefaultSettings();
     const model: Model = {
       id: uuidv4(),
@@ -4892,7 +4917,8 @@ class ModelStore {
       params: 0,
       isDownloaded: true,
       downloadUrl: '',
-      hfUrl: '',
+      hfUrl: repoId ? `https://huggingface.co/${repoId}` : '',
+      repo: repoId,
       progress: 0,
       filename: `${name}/config.json`,
       fullPath: configPath,
@@ -4927,7 +4953,12 @@ class ModelStore {
    * already copied into app storage and validated; `configPath` is its
    * config.json.
    */
-  addMlxModelDirectory = (configPath: string, name: string, size: number) => {
+  addMlxModelDirectory = (
+    configPath: string,
+    name: string,
+    size: number,
+    repoId?: string,
+  ) => {
     const defaultSettings = getLocalModelDefaultSettings();
     const model: Model = {
       id: uuidv4(),
@@ -4937,7 +4968,8 @@ class ModelStore {
       params: 0,
       isDownloaded: true,
       downloadUrl: '',
-      hfUrl: '',
+      hfUrl: repoId ? `https://huggingface.co/${repoId}` : '',
+      repo: repoId,
       progress: 0,
       filename: `${name}/config.json`,
       fullPath: configPath,
@@ -4981,6 +5013,13 @@ class ModelStore {
       openPlus({});
       throw new Error('Plus required');
     }
+    // Prevent downloading the same repository twice.
+    const already = this.models.find(
+      m => m.engine === engine && m.repo === repoId && m.isDownloaded,
+    );
+    if (already) {
+      throw new Error('This model is already downloaded.');
+    }
     const authToken = hfStore.shouldUseToken ? hfStore.hfToken : null;
     const files = await fetchModelFilesDetails(repoId, authToken);
     // Download the whole repository folder (all files) so MNN/MLX has every
@@ -5021,37 +5060,58 @@ class ModelStore {
       0,
     );
     const fileProgress: Record<string, number> = {};
-    for (const file of relevant) {
-      const url = urls.modelDownloadFile(repoId, file.path);
-      const dest = `${destPath}/${file.path}`;
-      const dir = dest.substring(0, dest.lastIndexOf('/'));
-      if (dir !== destPath && !(await RNFS.exists(dir))) {
-        await RNFS.mkdir(dir);
-      }
-      const download = RNFS.downloadFile({
-        fromUrl: url,
-        toFile: dest,
-        headers: authToken ? {Authorization: `Bearer ${authToken}`} : {},
-        progressDivider: 1,
-        progress: res => {
-          fileProgress[file.path] = res.bytesWritten;
-          const downloaded = Object.values(fileProgress).reduce(
-            (sum, value) => sum + value,
-            0,
-          );
-          if (totalSize > 0) {
-            onProgress?.(Math.min(100, (downloaded / totalSize) * 100));
+    try {
+      for (const file of relevant) {
+        const url = urls.modelDownloadFile(repoId, file.path);
+        const dest = `${destPath}/${file.path}`;
+        const dir = dest.substring(0, dest.lastIndexOf('/'));
+        if (dir !== destPath) {
+          // Create nested parent directories recursively (HF repos may nest files).
+          const relative = dir.substring(destPath.length + 1);
+          if (relative) {
+            const parts = relative.split('/');
+            let current = destPath;
+            for (const part of parts) {
+              current = `${current}/${part}`;
+              if (!(await RNFS.exists(current))) {
+                await RNFS.mkdir(current);
+              }
+            }
           }
-        },
-      });
-      await download.promise;
-      fileProgress[file.path] = file.size || 0;
+        }
+        const download = RNFS.downloadFile({
+          fromUrl: url,
+          toFile: dest,
+          headers: authToken ? {Authorization: `Bearer ${authToken}`} : {},
+          progressDivider: 1,
+          progress: res => {
+            fileProgress[file.path] = res.bytesWritten;
+            const downloaded = Object.values(fileProgress).reduce(
+              (sum, value) => sum + value,
+              0,
+            );
+            if (totalSize > 0) {
+              onProgress?.(Math.min(100, (downloaded / totalSize) * 100));
+            }
+          },
+        });
+        await download.promise;
+        fileProgress[file.path] = file.size || 0;
+      }
+    } catch (error) {
+      // Clean up partial folder so a retry can start fresh.
+      try {
+        await RNFS.unlink(destPath);
+      } catch {
+        // best-effort
+      }
+      throw error;
     }
     const configPath = `${destPath}/config.json`;
     if (engine === 'mnn') {
-      this.addMnnModelDirectory(configPath, folderName, totalSize);
+      this.addMnnModelDirectory(configPath, folderName, totalSize, repoId);
     } else {
-      this.addMlxModelDirectory(configPath, folderName, totalSize);
+      this.addMlxModelDirectory(configPath, folderName, totalSize, repoId);
     }
   };
 
