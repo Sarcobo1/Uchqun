@@ -50,6 +50,7 @@ export const DetailsView = ({hfModel}: DetailsViewProps) => {
   })();
 
   const [isDownloadingFolder, setIsDownloadingFolder] = useState(false);
+  const [downloadProgress, setDownloadProgress] = useState(0);
   const [downloadError, setDownloadError] = useState<string | null>(null);
 
   const handleDownloadFolder = async () => {
@@ -65,13 +66,17 @@ export const DetailsView = ({hfModel}: DetailsViewProps) => {
       return;
     }
     setIsDownloadingFolder(true);
+    setDownloadProgress(0);
     setDownloadError(null);
     try {
-      await modelStore.downloadEngineModelFromHF(hfModel.id, engineType);
+      await modelStore.downloadEngineModelFromHF(hfModel.id, engineType, p => {
+        setDownloadProgress(p);
+      });
     } catch (e) {
       setDownloadError(e instanceof Error ? e.message : String(e));
     } finally {
       setIsDownloadingFolder(false);
+      setDownloadProgress(0);
     }
   };
 
@@ -197,7 +202,9 @@ export const DetailsView = ({hfModel}: DetailsViewProps) => {
               alignItems: 'center',
             }}>
             {isDownloadingFolder ? (
-              <ActivityIndicator color="#fff" />
+              <Text style={{color: '#fff', fontWeight: 'bold'}}>
+                {Math.round(downloadProgress)}%
+              </Text>
             ) : (
               <Text style={{color: '#fff', fontWeight: 'bold'}}>
                 {engineType === 'mnn' ? 'Download as MNN model' : 'Download as MLX model'}

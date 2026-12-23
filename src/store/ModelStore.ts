@@ -4940,6 +4940,7 @@ class ModelStore {
   downloadEngineModelFromHF = async (
     repoId: string,
     engine: 'mnn' | 'mlx',
+    onProgress?: (progress: number) => void,
   ): Promise<void> => {
     if (!isPlusUnlocked()) {
       openPlus({});
@@ -4983,7 +4984,11 @@ class ModelStore {
       counter += 1;
     }
     await RNFS.mkdir(destPath);
-    let totalSize = 0;
+    const totalSize = relevant.reduce(
+      (sum, file) => sum + (file.size || 0),
+      0,
+    );
+    const fileProgress: Record<string, number> = {};
     for (const file of relevant) {
       const url = urls.modelDownloadFile(repoId, file.path);
       const dest = `${destPath}/${file.path}`;
@@ -4995,9 +5000,20 @@ class ModelStore {
         fromUrl: url,
         toFile: dest,
         headers: authToken ? {Authorization: `Bearer ${authToken}`} : {},
+        progressDivider: 1,
+        progress: res => {
+          fileProgress[file.path] = res.bytesWritten;
+          const downloaded = Object.values(fileProgress).reduce(
+            (sum, value) => sum + value,
+            0,
+          );
+          if (totalSize > 0) {
+            onProgress?.(Math.min(100, (downloaded / totalSize) * 100));
+          }
+        },
       });
       await download.promise;
-      totalSize += file.size || 0;
+      fileProgress[file.path] = file.size || 0;
     }
     const configPath = `${destPath}/config.json`;
     if (engine === 'mnn') {
