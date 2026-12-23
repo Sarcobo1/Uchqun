@@ -29,7 +29,7 @@ target_sources(${CMAKE_PROJECT_NAME} PRIVATE
   mnn/mnn_llm_jni.cpp
 )
 
-# MNN-LLM prebuilt libraries (official MNN 3.6.1 release, arm64-v8a only).
+# MNN-LLM prebuilt libraries (official MNN 3.6.2 release, arm64-v8a only).
 # The release archive ships armv7/arm64 only; x86_64 builds compile the JNI
 # bridge as a stub that reports the engine as unavailable.
 set(POCKETPAL_MNN_LIB_DIR

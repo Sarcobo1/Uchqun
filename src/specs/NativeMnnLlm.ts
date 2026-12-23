@@ -19,7 +19,7 @@ export interface MnnGenerateResult {
 }
 
 /**
- * Android bridge to the MNN-LLM native engine (Alibaba MNN 3.6.1).
+ * Android bridge to the MNN-LLM native engine (Alibaba MNN 3.6.2).
  *
  * Only arm64-v8a ships the native libraries. Every other platform/ABI reports
  * `isAvailable() === false` and the app hides the engine. Loaded models are

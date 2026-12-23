@@ -1,7 +1,7 @@
 // JNI bridge between MnnLlmModule (Kotlin) and MNN-LLM (libllm.so / libMNN.so).
 //
 // MNN-LLM is Alibaba's on-device LLM inference engine built on MNN. The native
-// libraries shipped in jniLibs/arm64-v8a are the official MNN 3.6.1 release
+// libraries shipped in jniLibs/arm64-v8a are the official MNN 3.6.2 release
 // build (cpu + opencl + vulkan). Other ABIs compile this file without
 // POCKETPAL_HAS_MNN and report the engine as unavailable instead of shipping a
 // stub that pretends to work.
