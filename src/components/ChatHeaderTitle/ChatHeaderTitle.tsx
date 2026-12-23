@@ -5,7 +5,6 @@ import {Text} from 'react-native-paper';
 
 import {styles} from './styles';
 import {chatSessionStore, modelStore} from '../../store';
-import {LimiGhost} from '../LimiGhost';
 
 export const ChatHeaderTitle: React.FC = observer(() => {
   const activeSessionId = chatSessionStore.activeSessionId;
@@ -16,7 +15,6 @@ export const ChatHeaderTitle: React.FC = observer(() => {
 
   return (
     <View style={styles.container}>
-      <LimiGhost size={26} state="default" label="Uchqun" />
       <View style={styles.titleWrapper}>
         <Text numberOfLines={1} variant="titleSmall" style={styles.title}>
           {activeSession?.title || 'Uchqun'}
