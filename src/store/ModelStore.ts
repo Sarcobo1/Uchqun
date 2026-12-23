@@ -3884,6 +3884,41 @@ class ModelStore {
       throw new Error('Model path is undefined');
     }
 
+    // Validate that every file referenced by config.json exists before handing
+    // the folder to the native engine. A missing referenced file can crash the
+    // native MNN library instead of returning an error.
+    const dirPath = configPath.substring(0, configPath.lastIndexOf('/'));
+    try {
+      const raw = await RNFS.readFile(configPath, 'utf8');
+      const parsed = JSON.parse(raw) as Record<string, unknown>;
+      const fields = [
+        'llm_model',
+        'llm_weight',
+        'tokenizer_file',
+        'visual_model',
+        'audio_model',
+        'embedding_model',
+      ];
+      for (const field of fields) {
+        const value = parsed[field];
+        if (typeof value !== 'string' || value.length === 0) {
+          continue;
+        }
+        const relative = value.replace(/^\.\//, '');
+        const candidate = `${dirPath}/${relative}`;
+        if (!(await RNFS.exists(candidate))) {
+          throw new Error(
+            `MNN model is missing a referenced file: ${relative}`,
+          );
+        }
+      }
+    } catch (error) {
+      if (error instanceof Error && error.message.startsWith('MNN model is missing')) {
+        throw error;
+      }
+      // If config cannot be read/parsed, let the native load attempt report it.
+    }
+
     runInAction(() => {
       this.isMultimodalActive = false;
       this.activeProjectionModelId = undefined;
@@ -4948,23 +4983,20 @@ class ModelStore {
     }
     const authToken = hfStore.shouldUseToken ? hfStore.hfToken : null;
     const files = await fetchModelFilesDetails(repoId, authToken);
+    // Download the whole repository folder (all files) so MNN/MLX has every
+    // file its config.json references. Skipping any referenced file can crash
+    // the native engine when loading.
     const relevant = files.filter(file => {
-      const lower = (file.path || '').toLowerCase();
-      if (lower.endsWith('.gguf')) {
+      if (file.type !== 'file') {
         return false;
       }
-      if (
-        lower.endsWith('.mnn') ||
-        lower.endsWith('.weight') ||
-        lower.endsWith('.safetensors')
-      ) {
-        return true;
+      const lower = (file.path || '').toLowerCase();
+      // Skip git metadata; everything else (including tokenizer/vocab/config)
+      // is needed by the engine.
+      if (lower.endsWith('.gitattributes') || lower.endsWith('.gitignore')) {
+        return false;
       }
-      const base = lower.split('/').pop() || '';
-      if (base === 'config.json' || base.startsWith('tokenizer')) {
-        return true;
-      }
-      return false;
+      return true;
     });
     if (relevant.length === 0) {
       throw new Error('No model files found in repository');
