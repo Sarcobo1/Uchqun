@@ -22,6 +22,7 @@ import {
 } from '../api/completionEngines';
 
 import {uiStore, hfStore, purchaseStore} from '.';
+import {isPlusUnlocked} from '../services/plus/gate';
 import {serverStore} from './ServerStore';
 import {routerStore} from './RouterStore';
 import {chatSessionStore} from './ChatSessionStore';
@@ -3841,7 +3842,7 @@ class ModelStore {
    * projector resolution) that only applies to GGUF files.
    */
   private initMnnContext = async (model: Model) => {
-    if (__PLUS_STORE_GATE__ && !purchaseStore.plusUnlocked) {
+    if (!isPlusUnlocked()) {
       throw new Error(uiStore.l10n.models.mnn.plusRequired);
     }
     this.pendingModelId = model.id;
@@ -3959,7 +3960,7 @@ class ModelStore {
    * last-one-wins mutex flow, without the llama.rn pre-flight.
    */
   private initMlxContext = async (model: Model) => {
-    if (__PLUS_STORE_GATE__ && !purchaseStore.plusUnlocked) {
+    if (!isPlusUnlocked()) {
       throw new Error(uiStore.l10n.models.mlx.plusRequired);
     }
     this.pendingModelId = model.id;

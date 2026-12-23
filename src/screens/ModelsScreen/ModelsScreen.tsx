@@ -57,7 +57,7 @@ import {Model, ModelOrigin, ModelType} from '../../utils/types';
 import {ErrorState} from '../../utils/errors';
 import type {AsrTier} from '../../services/asr';
 import type {NeuralEngineId} from '../../store/TTSStore';
-import {openPlus} from '../../services/plus/gate';
+import {isPlusUnlocked, openPlus} from '../../services/plus/gate';
 import {
   importMnnModelDirectory,
   isMnnEngineAvailable,
@@ -403,7 +403,7 @@ export const ModelsScreen: React.FC<ModelsScreenProps> = observer(({route}) => {
     if (isCopyingModel) {
       return;
     }
-    if (__PLUS_STORE_GATE__ && !purchaseStore.plusUnlocked) {
+    if (!isPlusUnlocked()) {
       openPlus({
         onUnlocked: () => {
           handleAddMnnModel();
@@ -477,7 +477,7 @@ export const ModelsScreen: React.FC<ModelsScreenProps> = observer(({route}) => {
     if (isCopyingModel) {
       return;
     }
-    if (__PLUS_STORE_GATE__ && !purchaseStore.plusUnlocked) {
+    if (!isPlusUnlocked()) {
       openPlus({
         onUnlocked: () => {
           handleAddMlxModel();

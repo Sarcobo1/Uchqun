@@ -6,6 +6,7 @@ import {mockASRStore} from '../../../__mocks__/stores/asrStore';
 import {mockModelStore} from '../../../__mocks__/stores/modelStore';
 import {mockPurchaseStore} from '../../../__mocks__/stores/purchaseStore';
 import {plusGate} from '../../services/plus/gate';
+import {localPlan} from '../../services/plus/localPlan';
 
 jest.mock('../ModelStore', () => ({
   modelStore: require('../../../__mocks__/stores/modelStore').mockModelStore,
@@ -125,14 +126,26 @@ describe('VoiceModeStore', () => {
   describe('in an ungated build', () => {
     beforeEach(() => {
       (global as any).__PLUS_STORE_GATE__ = false;
+      runInAction(() => {
+        localPlan.plan = 'basic';
+      });
     });
 
     afterEach(() => {
       (global as any).__PLUS_STORE_GATE__ = true;
+      runInAction(() => {
+        localPlan.plan = 'basic';
+      });
     });
 
-    it('is unlocked without a purchase', () => {
+    it('follows the local plan', () => {
       expect(mockPurchaseStore.plusUnlocked).toBe(false);
+      expect(voiceModeStore.isUnlocked).toBe(false);
+
+      runInAction(() => {
+        localPlan.plan = 'plus';
+      });
+
       expect(voiceModeStore.isUnlocked).toBe(true);
     });
 

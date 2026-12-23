@@ -34,6 +34,8 @@ export const mockChatSessionStore = {
   sessions: sessionFixtures,
   //currentSessionMessages: [],
   activeSessionId: 'session-1',
+  activeChatMode: 'auto' as string,
+  setActiveChatMode: jest.fn(),
   newChatCompletionSettings: mockDefaultCompletionSettings,
   newChatThinkingOverride: undefined as boolean | undefined,
   newChatReasoningEffort: undefined as string | undefined,

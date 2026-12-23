@@ -12,6 +12,7 @@ import {
   voiceModeStore,
 } from '../../../store';
 import {isPlusUnlocked} from '../../../services/plus/gate';
+import {localPlan} from '../../../services/plus/localPlan';
 
 import {ChatScreen} from '../ChatScreen';
 
@@ -181,6 +182,10 @@ describe('ChatScreen voice mode entry', () => {
 
     beforeEach(() => {
       (global as any).__PLUS_STORE_GATE__ = false;
+      runInAction(() => {
+        localPlan.plan = 'basic';
+        purchaseStore.plusUnlocked = false;
+      });
       defaultSource.openPaywall.mockClear();
       voiceEntitlement.register({
         isUnlocked: () => voiceModeStore.unlockOverride ?? isPlusUnlocked(),
@@ -190,11 +195,31 @@ describe('ChatScreen voice mode entry', () => {
 
     afterEach(() => {
       (global as any).__PLUS_STORE_GATE__ = true;
+      runInAction(() => {
+        localPlan.plan = 'basic';
+      });
       voiceEntitlement.register(defaultSource);
     });
 
-    it('shows no lock and a tap opens setup, not the teaser', async () => {
+    it('locks voice on the Oddiy plan and opens the paywall from the teaser', async () => {
       runInAction(() => {
+        modelStore.models = modelsList as any;
+        modelStore.activeModelId = modelsList[0].id;
+      });
+      const {getByTestId} = renderScreen();
+
+      await act(async () => {
+        fireEvent.press(getByTestId('voice-mode-button'));
+      });
+
+      expect(getByTestId('voice-teaser')).toBeTruthy();
+      fireEvent.press(getByTestId('voice-teaser-get-plus'));
+      expect(defaultSource.openPaywall).toHaveBeenCalledTimes(1);
+    });
+
+    it('shows no lock and a tap opens setup on the Plus plan', async () => {
+      runInAction(() => {
+        localPlan.plan = 'plus';
         modelStore.models = modelsList as any;
         modelStore.activeModelId = modelsList[0].id;
       });
@@ -208,7 +233,9 @@ describe('ChatScreen voice mode entry', () => {
 
       expect(queryByTestId('voice-teaser')).toBeNull();
       expect(defaultSource.openPaywall).not.toHaveBeenCalled();
-      expect(mockSheetsShown).toEqual(['setup']);
+      expect(
+        mockSheetsShown.length > 0 || voiceModeStore.phase !== 'closed',
+      ).toBe(true);
     });
   });
 

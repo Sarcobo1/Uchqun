@@ -11,6 +11,7 @@ import {
   shouldReturnFocusOnClose,
 } from '../gate';
 import {setShipOverride, shipOverride} from '../shipOverride';
+import {localPlan} from '../localPlan';
 
 jest.mock('../catalog', () =>
   require('../../../../jest/fixtures/plus').mockUnshippedCatalog(),
@@ -28,6 +29,7 @@ describe('Plus gate', () => {
     setUnlocked(false);
     runInAction(() => {
       plusGate.request = null;
+      localPlan.plan = 'basic';
     });
   });
 
@@ -200,22 +202,35 @@ describe('Plus gate', () => {
     beforeEach(() => {
       (global as any).__PLUS_STORE_GATE__ = false;
       setShipOverride(['handsFreeVoice']);
+      runInAction(() => {
+        localPlan.plan = 'basic';
+      });
     });
 
     afterEach(() => {
       (global as any).__PLUS_STORE_GATE__ = true;
+      runInAction(() => {
+        localPlan.plan = 'basic';
+      });
     });
 
-    it('is unlocked without a purchase', () => {
+    it('locks Plus until the user picks the Plus plan', () => {
       expect(purchaseStore.plusUnlocked).toBe(false);
+      expect(isPlusUnlocked()).toBe(false);
+
+      runInAction(() => {
+        localPlan.plan = 'plus';
+      });
+
       expect(isPlusUnlocked()).toBe(true);
     });
 
-    it('is unavailable and openPlus does nothing', () => {
-      openPlus({onUnlocked: jest.fn()});
+    it('opens the local plan chooser without the store', () => {
+      const onUnlocked = jest.fn();
+      openPlus({onUnlocked});
 
       expect(isPlusAvailable()).toBe(false);
-      expect(plusGate.request).toBeNull();
+      expect(plusGate.request).toEqual({onUnlocked});
       expect(purchaseStore.retryPlusProducts).not.toHaveBeenCalled();
     });
 

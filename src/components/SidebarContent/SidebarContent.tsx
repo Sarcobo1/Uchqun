@@ -41,7 +41,6 @@ import {
   PlusIcon,
   CodeIcon,
   SparkleFilledIcon,
-  CheckBoldIcon,
 } from '../../assets/icons';
 import {L10nContext} from '../../utils';
 import {t} from '../../locales';
@@ -52,7 +51,6 @@ import {
   isPlusUnlocked,
   openPlus,
 } from '../../services/plus/gate';
-import {shippedPlusFeatures} from '../../services/plus/shipped';
 
 // Session item props interface
 interface SessionItemProps {
@@ -329,74 +327,52 @@ SelectAllRow.displayName = 'SelectAllRow';
 
 /**
  * Premium entry in the sidebar. In an ungated (local) build the Plus store is
- * off, so the regular PlusDrawerItem hides itself; this card keeps Premium
- * visible and shows the unlocked features on tap. In a gated build it stays
- * out of the way and PlusDrawerItem handles the paywall entry.
+ * off, so the regular PlusDrawerItem hides itself; this card opens the local
+ * plan chooser (Oddiy or Plus). In a gated build it stays out of the way and
+ * PlusDrawerItem handles the paywall entry.
  */
 const SidebarPremiumCard: React.FC<{
   theme: any;
   styles: any;
   l10n: any;
-}> = observer(({theme, styles, l10n}) => {
-  const [expanded, setExpanded] = useState(false);
+}> = observer(({theme, styles}) => {
   if (isPlusAvailable()) {
     return null;
   }
   const unlocked = isPlusUnlocked();
-  const featureCopy = l10n.plus?.features;
-  const features = shippedPlusFeatures().map(
-    feature => featureCopy?.[feature.id] ?? feature.id,
-  );
   return (
-    <>
-      <Pressable
-        testID="sidebar-premium-card"
-        accessibilityRole="button"
-        accessibilityLabel="Uchqun Premium"
-        accessibilityState={{expanded}}
-        onPress={() => setExpanded(v => !v)}
-        style={({pressed}) => [
-          styles.premiumCard,
-          pressed && styles.premiumCardPressed,
-        ]}>
-        <View style={styles.premiumIconWrap}>
-          <SparkleFilledIcon
-            width={20}
-            height={20}
-            fill={theme.colors.primary}
-          />
-        </View>
-        <View style={styles.premiumBody}>
-          <View style={styles.premiumTitleRow}>
-            <Text style={styles.premiumTitle}>Uchqun Premium</Text>
-            <View style={styles.premiumBadge}>
-              <Text style={styles.premiumBadgeText}>
-                {unlocked ? 'FAOL' : 'PRO'}
-              </Text>
-            </View>
+    <Pressable
+      testID="sidebar-premium-card"
+      accessibilityRole="button"
+      accessibilityLabel="Uchqun Premium"
+      onPress={() => openPlus()}
+      style={({pressed}) => [
+        styles.premiumCard,
+        pressed && styles.premiumCardPressed,
+      ]}>
+      <View style={styles.premiumIconWrap}>
+        <SparkleFilledIcon
+          width={20}
+          height={20}
+          fill={theme.colors.primary}
+        />
+      </View>
+      <View style={styles.premiumBody}>
+        <View style={styles.premiumTitleRow}>
+          <Text style={styles.premiumTitle}>Uchqun Premium</Text>
+          <View style={styles.premiumBadge}>
+            <Text style={styles.premiumBadgeText}>
+              {unlocked ? 'PLUS' : 'ODDIY'}
+            </Text>
           </View>
-          <Text style={styles.premiumSubtitle} numberOfLines={1}>
-            {unlocked
-              ? 'Barcha imkoniyatlar ochiq'
-              : 'Premium imkoniyatlarni oching'}
-          </Text>
         </View>
-      </Pressable>
-      {expanded && (
-        <View style={styles.premiumFeatures} testID="sidebar-premium-features">
-          {features.map(name => (
-            <View key={name} style={styles.premiumFeatureRow}>
-              <CheckBoldIcon
-                width={13}
-                height={13}
-                stroke={theme.colors.primary}
-              />
-              <Text style={styles.premiumFeatureText}>{name}</Text>
-            </View>
-          ))}
-        </View>
-      )}
-    </>
+        <Text style={styles.premiumSubtitle} numberOfLines={1}>
+          {unlocked
+            ? 'Plus faol — barcha imkoniyatlar ochiq'
+            : 'Oddiy rejim — Plus imkoniyatlari qulflangan'}
+        </Text>
+      </View>
+    </Pressable>
   );
 });
 SidebarPremiumCard.displayName = 'SidebarPremiumCard';

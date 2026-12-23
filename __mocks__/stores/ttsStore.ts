@@ -126,6 +126,7 @@ class MockTTSStore {
   setModelVoice: jest.Mock;
   setUserTTSOverride: jest.Mock;
   setCurrentVoice: jest.Mock;
+  resolveSystemVoice: jest.Mock;
   setSupertonicSteps: jest.Mock;
   setSupertonicLanguage: jest.Mock;
   setForceTTSFallback: jest.Mock;
@@ -197,6 +198,7 @@ class MockTTSStore {
       modelVoice: observable.shallow,
       setUserTTSOverride: false,
       setCurrentVoice: false,
+      resolveSystemVoice: false,
       setSupertonicSteps: false,
       setSupertonicLanguage: false,
       setForceTTSFallback: false,
@@ -244,6 +246,7 @@ class MockTTSStore {
     });
     this.setUserTTSOverride = jest.fn();
     this.setCurrentVoice = jest.fn();
+    this.resolveSystemVoice = jest.fn().mockResolvedValue(null);
     this.setSupertonicSteps = jest.fn();
     this.setSupertonicLanguage = jest.fn();
     this.setForceTTSFallback = jest.fn((on: boolean) => {

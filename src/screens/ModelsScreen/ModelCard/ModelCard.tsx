@@ -31,7 +31,7 @@ import {ProjectionModelSelector, MemoryRequirement} from '../../../components';
 import {useTheme, useMemoryCheck, useStorageCheck} from '../../../hooks';
 
 import {createStyles} from './styles';
-import {openPlus} from '../../../services/plus/gate';
+import {isPlusUnlocked, openPlus} from '../../../services/plus/gate';
 import {isMnnModel} from '../../../services/mnn';
 import {isMlxModel} from '../../../services/mlx';
 
@@ -681,11 +681,7 @@ export const ModelCard: React.FC<ModelCardProps> = observer(
         if (isActiveModel) {
           modelStore.manualReleaseContext();
         } else {
-          if (
-            (isMnnModel(model) || isMlxModel(model)) &&
-            __PLUS_STORE_GATE__ &&
-            !purchaseStore.plusUnlocked
-          ) {
+          if ((isMnnModel(model) || isMlxModel(model)) && !isPlusUnlocked()) {
             openPlus({
               onUnlocked: () => {
                 handlePress();

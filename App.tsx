@@ -22,6 +22,7 @@ import {
 
 import {asrStore, purchaseStore, ttsStore, uiStore} from './src/store';
 import {useTheme} from './src/hooks';
+import {localPlan} from './src/services/plus/localPlan';
 import {useDeepLinking} from './src/hooks/useDeepLinking';
 import {useNavigationBarAppearance} from './src/hooks/useNavigationBarAppearance';
 import {Theme} from './src/utils/types';
@@ -124,6 +125,7 @@ const App = observer(() => {
   }, []);
 
   React.useEffect(() => {
+    localPlan.load();
     purchaseStore
       .start(__E2E__ ? {store: fakeStore, beforeInit: fakeStore.restore} : {})
       .catch(error => console.warn('Purchase recovery failed:', error));

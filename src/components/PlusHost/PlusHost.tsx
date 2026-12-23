@@ -4,6 +4,7 @@ import {observer} from 'mobx-react';
 
 import {useTheme} from '../../hooks';
 import {PlusScreen} from '../../screens/PlusScreen/PlusScreen';
+import {LocalPlusScreen} from '../../screens/PlusScreen/LocalPlusScreen';
 import {ensureRamRead} from '../../services/plus/deviceRam';
 import {
   dismissPlus,
@@ -77,7 +78,11 @@ export const PlusHost: React.FC = observer(() => {
       style={createStyles(theme).root}
       accessibilityViewIsModal
       onAccessibilityEscape={dismissPlus}>
-      <PlusScreen onClose={dismissPlus} headlineRef={headlineRef} />
+      {__PLUS_STORE_GATE__ ? (
+        <PlusScreen onClose={dismissPlus} headlineRef={headlineRef} />
+      ) : (
+        <LocalPlusScreen onClose={dismissPlus} />
+      )}
     </View>
   );
 });
