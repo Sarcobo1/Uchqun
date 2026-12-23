@@ -4,6 +4,7 @@ import {observer} from 'mobx-react';
 import {Text} from 'react-native-paper';
 
 import {styles} from './styles';
+import {UchqunMarkIcon} from '../../assets/icons';
 import {chatSessionStore, modelStore} from '../../store';
 
 export const ChatHeaderTitle: React.FC = observer(() => {
@@ -15,6 +16,7 @@ export const ChatHeaderTitle: React.FC = observer(() => {
 
   return (
     <View style={styles.container}>
+      <UchqunMarkIcon width={28} height={28} />
       <View style={styles.titleWrapper}>
         <Text numberOfLines={1} variant="titleSmall" style={styles.title}>
           {activeSession?.title || 'Uchqun'}

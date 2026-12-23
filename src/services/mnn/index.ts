@@ -152,9 +152,92 @@ const buildRuntimeConfigJson = (options: MnnContextOptions): string => {
   return JSON.stringify(config);
 };
 
+const THINK_OPEN = ' thinking';
+const THINK_CLOSE = '</think>';
+
+const partialSuffixMatch = (text: string, pattern: string): number => {
+  const max = Math.min(text.length, pattern.length - 1);
+  for (let n = max; n > 0; n--) {
+    if (text.endsWith(pattern.slice(0, n))) {
+      return n;
+    }
+  }
+  return 0;
+};
+
+/**
+ * Split a raw MNN reply into the visible answer and the reasoning inside
+ *  thinking...</think>. With thinking on, the prompt already ends with
+ * ` thinking\n`, so the stream starts inside the thinking block. Partial tag
+ * tails are held back so a split tag never shows in the answer.
+ */
+export const splitMnnThinking = (
+  raw: string,
+  thinking: boolean,
+): {content: string; reasoning: string} => {
+  let text = raw;
+  if (text.startsWith(THINK_OPEN)) {
+    text = text.slice(THINK_OPEN.length);
+  }
+  if (thinking) {
+    const close = text.indexOf(THINK_CLOSE);
+    if (close >= 0) {
+      return {
+        reasoning: text.slice(0, close),
+        content: text.slice(close + THINK_CLOSE.length).replace(/^\s+/, ''),
+      };
+    }
+    const keep = partialSuffixMatch(text, THINK_CLOSE);
+    return {
+      reasoning: text.slice(0, text.length - keep),
+      content: '',
+    };
+  }
+  let reasoning = '';
+  let content = '';
+  let rest = text;
+  while (rest.length > 0) {
+    const open = rest.indexOf(THINK_OPEN);
+    if (open < 0) {
+      const keep = partialSuffixMatch(rest, THINK_OPEN);
+      content += rest.slice(0, rest.length - keep);
+      break;
+    }
+    content += rest.slice(0, open);
+    const after = rest.slice(open + THINK_OPEN.length);
+    const close = after.indexOf(THINK_CLOSE);
+    if (close < 0) {
+      const keep = partialSuffixMatch(after, THINK_CLOSE);
+      reasoning += after.slice(0, after.length - keep);
+      break;
+    }
+    reasoning += after.slice(0, close);
+    rest = after.slice(close + THINK_CLOSE.length);
+  }
+  return {content, reasoning};
+};
+
+const resolveEnableThinking = (params: ApiCompletionParams): boolean => {
+  const source = params as unknown as Record<string, unknown>;
+  const kwargs = source.chat_template_kwargs as
+    | Record<string, unknown>
+    | undefined;
+  if (typeof source.enable_thinking === 'boolean') {
+    return source.enable_thinking;
+  }
+  if (kwargs && typeof kwargs.enable_thinking === 'boolean') {
+    return kwargs.enable_thinking;
+  }
+  return true;
+};
+
 const buildSamplingConfigJson = (params: ApiCompletionParams): string => {
   const source = params as unknown as Record<string, unknown>;
-  const config: Record<string, number> = {};
+  const config: Record<string, unknown> = {};
+  // MNN applies the model's jinja context when the chat template runs. Pass
+  // the app's thinking choice on every request instead of keeping the
+  // config.json default (true).
+  config.jinja = {context: {enable_thinking: resolveEnableThinking(params)}};
   const num = (key: string): number | undefined => {
     const value = source[key];
     return typeof value === 'number' && Number.isFinite(value)
@@ -223,10 +306,14 @@ export class MnnContext {
   private subscription: {remove(): void} | null = null;
   private activeRequest: {
     id: string;
-    text: string;
+    raw: string;
+    content: string;
+    reasoning: string;
+    thinking: boolean;
     callback?: (data: CompletionStreamData) => void;
   } | null = null;
   private released = false;
+  private thinkingCapable = false;
   private readonly backend: 'cpu' | 'opencl';
 
   private constructor(options: MnnContextOptions, sessionId: number) {
@@ -256,12 +343,28 @@ export class MnnContext {
           if (!token) {
             return;
           }
-          request.text += token;
+          request.raw += token;
+          const split = splitMnnThinking(
+            request.raw,
+            request.thinking && this.thinkingCapable,
+          );
+          if (
+            split.content === request.content &&
+            split.reasoning === request.reasoning
+          ) {
+            return;
+          }
+          request.content = split.content;
+          request.reasoning = split.reasoning;
           try {
+            // The app consumes cumulative snapshots (like llama.rn), not
+            // per-token deltas. Sending a delta replaced the whole reply with
+            // the newest token on every update.
             request.callback?.({
               token,
-              content: token,
-              accumulated_text: request.text,
+              content: split.content,
+              reasoning_content: split.reasoning || undefined,
+              accumulated_text: request.raw,
             });
           } catch (error) {
             console.warn('[MnnContext] token callback failed:', error);
@@ -288,7 +391,19 @@ export class MnnContext {
     if (!sessionId || sessionId <= 0) {
       throw new Error('MNN could not load this model');
     }
-    return new MnnContext(options, sessionId);
+    const context = new MnnContext(options, sessionId);
+    try {
+      const probe = await NativeMnnLlm.applyChatTemplate(
+        sessionId,
+        JSON.stringify([{role: 'user', content: 'hi'}]),
+      );
+      context.thinkingCapable =
+        typeof probe === 'string' &&
+        (probe.includes(THINK_OPEN) || probe.includes(THINK_CLOSE));
+    } catch {
+      // A missing template probe must not stop the model from loading.
+    }
+    return context;
   }
 
   async completion(
@@ -311,11 +426,22 @@ export class MnnContext {
     }
 
     const requestId = `mnn-${this.sessionId}-${Date.now()}-${++requestCounter}`;
+    const thinking = resolveEnableThinking(params);
     const record: {
       id: string;
-      text: string;
+      raw: string;
+      content: string;
+      reasoning: string;
+      thinking: boolean;
       callback?: (data: CompletionStreamData) => void;
-    } = {id: requestId, text: '', callback};
+    } = {
+      id: requestId,
+      raw: '',
+      content: '',
+      reasoning: '',
+      thinking,
+      callback,
+    };
     this.activeRequest = record;
 
     try {
@@ -327,7 +453,22 @@ export class MnnContext {
         requestId,
       );
 
-      const text = typeof result?.text === 'string' ? result.text : record.text;
+      const rawText =
+        typeof result?.text === 'string' && result.text.length > 0
+          ? result.text
+          : record.raw;
+      const activeThinking = thinking && this.thinkingCapable;
+      let split = splitMnnThinking(rawText, activeThinking);
+      if (activeThinking && !rawText.includes(THINK_CLOSE)) {
+        // The model never closed its think block: show what it wrote rather
+        // than an empty reply.
+        split = {
+          reasoning: split.reasoning,
+          content: rawText.replace(/^\s+/, ''),
+        };
+      }
+      const text = split.content;
+      const reasoning = split.reasoning;
       const promptN = Number(result?.promptTokens) || 0;
       const predictedN = Number(result?.predictedTokens) || 0;
       const promptMs = Math.max(0, Number(result?.prefillMs) || 0);
@@ -354,6 +495,7 @@ export class MnnContext {
       return {
         text,
         content: text,
+        reasoning_content: reasoning || undefined,
         timings,
         tokens_predicted: predictedN,
         tokens_evaluated: promptN,

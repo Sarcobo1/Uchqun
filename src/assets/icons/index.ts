@@ -76,6 +76,7 @@ export {default as WavesIcon} from './waves.svg';
 export {default as VoiceWaveformIcon} from './voice-waveform.svg';
 export {default as WifiOffIcon} from './wifi-off.svg';
 export {default as XIcon} from './x.svg';
+export {default as UchqunMarkIcon} from './uchqun-mark.svg';
 
 // Figma DS icon library — exported from canonical Figma node `746:26281`.
 // Use these (size-suffixed) for new design-system work. Legacy unsuffixed
