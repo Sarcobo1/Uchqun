@@ -10,18 +10,46 @@ import type {HuggingFaceModel, ModelFile} from './types';
 const RE_GGUF_SHARD_FILE =
   /^(?<prefix>.*?)-(?<shard>\d{5})-of-(?<total>\d{5})\.gguf$/;
 
+// File extensions that make up a runnable model for one of the engines
+// Uchqun ships: GGUF (llama.cpp, free), MNN (Android, Plus) and MLX (iOS, Plus).
+const MODEL_FILE_EXTENSIONS = ['.gguf', '.mnn', '.weight', '.safetensors'];
+
+const isModelFile = (filename: string): boolean => {
+  const lower = filename.toLowerCase();
+  // A sharded GGUF is never a complete model on its own.
+  if (RE_GGUF_SHARD_FILE.test(lower)) {
+    return false;
+  }
+  if (MODEL_FILE_EXTENSIONS.some(ext => lower.endsWith(ext))) {
+    return true;
+  }
+  // MNN/MLX models also need config.json and tokenizer files.
+  const base = lower.split('/').pop() || '';
+  if (base === 'config.json') {
+    return true;
+  }
+  if (base.startsWith('tokenizer')) {
+    return true;
+  }
+  return false;
+};
+
 /**
- * Filters out non-GGUF and sharded GGUF files from model siblings
+ * Filters out files that are not part of a runnable model for any engine
+ * Uchqun ships (GGUF, MNN, MLX), plus sharded GGUF files.
  * @param siblings - Array of model files/siblings
- * @returns Filtered array containing only valid GGUF files
+ * @returns Filtered array containing only valid model files
  */
+export function filterValidModelFiles(siblings: any[]): any[] {
+  return siblings?.filter(sibling => {
+    const filename = sibling.rfilename || '';
+    return isModelFile(filename);
+  }) || [];
+}
+
+// Backwards-compatible alias kept for existing callers/tests.
 export function filterValidGGUFFiles(siblings: any[]): any[] {
-  return (
-    siblings?.filter(sibling => {
-      const filename = sibling.rfilename?.toLowerCase() || '';
-      return filename.endsWith('.gguf') && !RE_GGUF_SHARD_FILE.test(filename);
-    }) || []
-  );
+  return filterValidModelFiles(siblings);
 }
 
 /**

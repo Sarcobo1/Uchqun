@@ -1,5 +1,5 @@
 import React, {useContext, useEffect, useState} from 'react';
-import {View} from 'react-native';
+import {View, TouchableOpacity, ActivityIndicator, Platform} from 'react-native';
 
 import {Text, Chip, Tooltip} from 'react-native-paper';
 import {BottomSheetFlatList} from '@gorhom/bottom-sheet';
@@ -12,6 +12,8 @@ import {useTheme} from '../../../../hooks';
 import {createStyles} from './styles';
 import {ModelFileCard} from './ModelFileCard';
 
+import {modelStore} from '../../../../store';
+import {isPlusUnlocked, openPlus} from '../../../../services/plus/gate';
 import {HuggingFaceModel, ModelFile} from '../../../../utils/types';
 import {
   extractHFModelTitle,
@@ -35,6 +37,43 @@ export const DetailsView = ({hfModel}: DetailsViewProps) => {
   const isVision = isVisionRepo(hfModel.siblings || []);
 
   const llmFiles = getLLMFiles(hfModel.siblings || []);
+
+  const engineType: 'mnn' | 'mlx' | null = (() => {
+    const files = (hfModel.siblings || []).map(f => (f.rfilename || '').toLowerCase());
+    if (files.some(f => f.endsWith('.mnn') || f.endsWith('.weight'))) {
+      return Platform.OS === 'android' ? 'mnn' : null;
+    }
+    if (files.some(f => f.endsWith('.safetensors'))) {
+      return Platform.OS === 'ios' ? 'mlx' : null;
+    }
+    return null;
+  })();
+
+  const [isDownloadingFolder, setIsDownloadingFolder] = useState(false);
+  const [downloadError, setDownloadError] = useState<string | null>(null);
+
+  const handleDownloadFolder = async () => {
+    if (!engineType) {
+      return;
+    }
+    if (!isPlusUnlocked()) {
+      openPlus({
+        onUnlocked: () => {
+          handleDownloadFolder();
+        },
+      });
+      return;
+    }
+    setIsDownloadingFolder(true);
+    setDownloadError(null);
+    try {
+      await modelStore.downloadEngineModelFromHF(hfModel.id, engineType);
+    } catch (e) {
+      setDownloadError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setIsDownloadingFolder(false);
+    }
+  };
 
   const [isMTP, setIsMTP] = useState(false);
   useEffect(() => {
@@ -146,6 +185,30 @@ export const DetailsView = ({hfModel}: DetailsViewProps) => {
         renderScrollComponent={props => <Sheet.ScrollView {...props} />}
         contentContainerStyle={styles.list}
       />
+      {engineType && (
+        <View style={{padding: 16}}>
+          <TouchableOpacity
+            onPress={handleDownloadFolder}
+            disabled={isDownloadingFolder}
+            style={{
+              padding: 12,
+              backgroundColor: '#4CAF50',
+              borderRadius: 8,
+              alignItems: 'center',
+            }}>
+            {isDownloadingFolder ? (
+              <ActivityIndicator color="#fff" />
+            ) : (
+              <Text style={{color: '#fff', fontWeight: 'bold'}}>
+                {engineType === 'mnn' ? 'Download as MNN model' : 'Download as MLX model'}
+              </Text>
+            )}
+          </TouchableOpacity>
+          {downloadError ? (
+            <Text style={{color: 'red', marginTop: 8}}>{downloadError}</Text>
+          ) : null}
+        </View>
+      )}
       {/* TODO: Currently projection models are hidden from UI,
       we should add them to the model card like in a dropdown form.*/}
     </View>

@@ -22,7 +22,8 @@ import {
 } from '../api/completionEngines';
 
 import {uiStore, hfStore, purchaseStore} from '.';
-import {isPlusUnlocked} from '../services/plus/gate';
+import {urls} from '../config';
+import {isPlusUnlocked, openPlus} from '../services/plus/gate';
 import {serverStore} from './ServerStore';
 import {routerStore} from './RouterStore';
 import {chatSessionStore} from './ChatSessionStore';
@@ -4929,6 +4930,81 @@ class ModelStore {
       this.refreshDownloadStatuses();
     });
     return model;
+  };
+
+  /**
+   * Download every file of a HuggingFace repository that belongs to an MNN or
+   * MLX model, store them in a local folder and register the folder as a model
+   * for the given engine. Requires Uchqun Plus.
+   */
+  downloadEngineModelFromHF = async (
+    repoId: string,
+    engine: 'mnn' | 'mlx',
+  ): Promise<void> => {
+    if (!isPlusUnlocked()) {
+      openPlus({});
+      throw new Error('Plus required');
+    }
+    const authToken = hfStore.shouldUseToken ? hfStore.hfToken : null;
+    const files = await fetchModelFilesDetails(repoId, authToken);
+    const relevant = files.filter(file => {
+      const lower = (file.path || '').toLowerCase();
+      if (lower.endsWith('.gguf')) {
+        return false;
+      }
+      if (
+        lower.endsWith('.mnn') ||
+        lower.endsWith('.weight') ||
+        lower.endsWith('.safetensors')
+      ) {
+        return true;
+      }
+      const base = lower.split('/').pop() || '';
+      if (base === 'config.json' || base.startsWith('tokenizer')) {
+        return true;
+      }
+      return false;
+    });
+    if (relevant.length === 0) {
+      throw new Error('No model files found in repository');
+    }
+    const baseName = (repoId.split('/').pop() || 'model')
+      .replace(/[^A-Za-z0-9._ -]/g, '_')
+      .slice(0, 48);
+    const folderName = baseName || `model_${Date.now()}`;
+    const permanentDir = `${RNFS.DocumentDirectoryPath}/models/local`;
+    if (!(await RNFS.exists(permanentDir))) {
+      await RNFS.mkdir(permanentDir);
+    }
+    let destPath = `${permanentDir}/${folderName}`;
+    let counter = 1;
+    while (await RNFS.exists(destPath)) {
+      destPath = `${permanentDir}/${folderName}_${counter}`;
+      counter += 1;
+    }
+    await RNFS.mkdir(destPath);
+    let totalSize = 0;
+    for (const file of relevant) {
+      const url = urls.modelDownloadFile(repoId, file.path);
+      const dest = `${destPath}/${file.path}`;
+      const dir = dest.substring(0, dest.lastIndexOf('/'));
+      if (dir !== destPath && !(await RNFS.exists(dir))) {
+        await RNFS.mkdir(dir);
+      }
+      const download = RNFS.downloadFile({
+        fromUrl: url,
+        toFile: dest,
+        headers: authToken ? {Authorization: `Bearer ${authToken}`} : {},
+      });
+      await download.promise;
+      totalSize += file.size || 0;
+    }
+    const configPath = `${destPath}/config.json`;
+    if (engine === 'mnn') {
+      this.addMnnModelDirectory(configPath, folderName, totalSize);
+    } else {
+      this.addMlxModelDirectory(configPath, folderName, totalSize);
+    }
   };
 
   updateModelChatTemplate = (

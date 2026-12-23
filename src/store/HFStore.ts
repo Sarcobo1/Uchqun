@@ -31,7 +31,7 @@ class HFStore {
   private lastFetchMoreAttempt: number = 0;
   private consecutiveSmallResults: number = 0;
   searchQuery = '';
-  queryFilter = 'gguf,conversational';
+  queryFilter = '';
   queryFull = true;
   queryConfig = true;
   hfToken: string | null = null;
