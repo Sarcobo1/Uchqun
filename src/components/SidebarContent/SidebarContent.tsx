@@ -352,7 +352,7 @@ const SidebarPremiumCard: React.FC<{
       <Pressable
         testID="sidebar-premium-card"
         accessibilityRole="button"
-        accessibilityLabel="Limi Premium"
+        accessibilityLabel="Uchqun Premium"
         accessibilityState={{expanded}}
         onPress={() => setExpanded(v => !v)}
         style={({pressed}) => [
@@ -368,7 +368,7 @@ const SidebarPremiumCard: React.FC<{
         </View>
         <View style={styles.premiumBody}>
           <View style={styles.premiumTitleRow}>
-            <Text style={styles.premiumTitle}>Limi Premium</Text>
+            <Text style={styles.premiumTitle}>Uchqun Premium</Text>
             <View style={styles.premiumBadge}>
               <Text style={styles.premiumBadgeText}>
                 {unlocked ? 'FAOL' : 'PRO'}

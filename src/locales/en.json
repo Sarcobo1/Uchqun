@@ -162,7 +162,7 @@
     "importError": "Failed to import chat sessions. Please check the file format.",
     "internetSearch": {
       "title": "Internet Search",
-      "description": "Let Pals search the web with their own tools. Bring your own API key — Limi never holds your keys or routes your queries.",
+      "description": "Let Pals search the web with their own tools. Bring your own API key — Uchqun never holds your keys or routes your queries.",
       "providerLabel": "Search provider",
       "providerGated": "Coming soon",
       "keyLabel": "API key",
@@ -179,7 +179,7 @@
       "resultCountLabel": "Results per search",
       "resultCountDescription": "Fewer results keep more room in the model's context.",
       "consentTitle": "Searches leave your device",
-      "consentDescription": "When a Pal searches the web, your query is sent to the selected provider over the internet. When a Pal reads a page, the URL and page content may instead be sent to a default reader service (r.jina.ai) if the selected provider has no native reader. Keys and queries are never sent to Limi.",
+      "consentDescription": "When a Pal searches the web, your query is sent to the selected provider over the internet. When a Pal reads a page, the URL and page content may instead be sent to a default reader service (r.jina.ai) if the selected provider has no native reader. Keys and queries are never sent to Uchqun.",
       "consentAccept": "I understand",
       "consentRequired": "Accept the disclosure above to set a key and enable search.",
       "consentGivenTitle": "Searching the web is enabled",
@@ -289,15 +289,15 @@
     "memoryDetailMessage": "This model needs ~{{needed}} but only ~{{available}} is estimated as usable. Estimates improve as you use the app.",
     "estimatedMemory": "Estimated memory: ~{{size}}",
     "virtualRamShort": "Virtual RAM",
-    "virtualRamDetailMessage": "This model needs ~{{needed}} but only ~{{physical}} fits in RAM. Your phone has ~{{virtual}} of virtual RAM, so Limi can load it there — answers arrive slower, the app stays open.",
-    "crashRecoveryMessage": "The last attempt to load this model closed the app. Limi will load it from virtual RAM instead.",
+    "virtualRamDetailMessage": "This model needs ~{{needed}} but only ~{{physical}} fits in RAM. Your phone has ~{{virtual}} of virtual RAM, so Uchqun can load it there — answers arrive slower, the app stays open.",
+    "crashRecoveryMessage": "The last attempt to load this model closed the app. Uchqun will load it from virtual RAM instead.",
     "alerts": {
       "memoryWarningTitle": "Memory Warning",
       "memoryWarningMessage": "This model may exceed available memory, which could cause instability. Continue loading?",
       "virtualRamTitle": "Not enough RAM",
-      "virtualRamMessage": "This model needs ~{{needed}} but only ~{{physical}} fits in RAM. Your phone has ~{{virtual}} of virtual RAM to borrow, so Limi can load it there: answers arrive slower, but the app keeps running.",
+      "virtualRamMessage": "This model needs ~{{needed}} but only ~{{physical}} fits in RAM. Your phone has ~{{virtual}} of virtual RAM to borrow, so Uchqun can load it there: answers arrive slower, but the app keeps running.",
       "virtualRamContinue": "Load with virtual RAM",
-      "storageMessage": "This model needs ~{{needed}} but only ~{{physical}} fits in RAM. This phone has no virtual RAM to borrow, so Limi will keep the model in storage and read it as it goes: answers arrive much slower, but the app keeps running.",
+      "storageMessage": "This model needs ~{{needed}} but only ~{{physical}} fits in RAM. This phone has no virtual RAM to borrow, so Uchqun will keep the model in storage and read it as it goes: answers arrive much slower, but the app keeps running.",
       "storageContinue": "Load from storage",
       "noRoomTitle": "Not enough RAM",
       "noRoomMessage": "This model needs ~{{needed}} but only ~{{physical}} fits in RAM, and this phone has no virtual RAM to borrow. Loading it anyway can close the app.",
@@ -395,14 +395,14 @@
     },
     "mnn": {
       "label": "MNN",
-      "plusRequired": "MNN engine is a Limi Plus feature.",
+      "plusRequired": "MNN engine is a Uchqun Plus feature.",
       "unsupported": "MNN engine is not available on this device.",
       "importFailedTitle": "Could not add MNN model",
       "importFailedMessage": "Choose a folder that holds an MNN model: config.json, the .mnn model and weight files, and the tokenizer file.",
       "importing": "Copying MNN model...",
       "upsell": {
         "title": "{{model}} works with MNN engine",
-        "body": "This model family runs on the MNN engine, and this Android phone supports it. Add the MNN version of the model and run it with Limi Plus.",
+        "body": "This model family runs on the MNN engine, and this Android phone supports it. Add the MNN version of the model and run it with Uchqun Plus.",
         "supported": "Supported families: Qwen, Llama, Gemma, Phi, DeepSeek, SmolLM, Baichuan, Yi, InternLM, GLM, MiniCPM, Hunyuan, LFM, ERNIE, MiMo, FastVLM, GPT-OSS.",
         "cta": "Get Plus",
         "dismiss": "Dismiss recommendation"
@@ -410,14 +410,14 @@
     },
     "mlx": {
       "label": "MLX",
-      "plusRequired": "MLX engine is a Limi Plus feature.",
+      "plusRequired": "MLX engine is a Uchqun Plus feature.",
       "unsupported": "MLX engine is not available on this device.",
       "importFailedTitle": "Could not add MLX model",
       "importFailedMessage": "Choose a folder that holds an MLX model: config.json, the .safetensors weight files, and the tokenizer files.",
       "importing": "Copying MLX model...",
       "upsell": {
         "title": "{{model}} works with MLX engine",
-        "body": "This model family runs on the MLX engine, and this iPhone supports it. Add the MLX version of the model and run it with Limi Plus.",
+        "body": "This model family runs on the MLX engine, and this iPhone supports it. Add the MLX version of the model and run it with Uchqun Plus.",
         "supported": "Supported families: Qwen, Llama, Mistral, Gemma, Phi, DeepSeek, GLM, SmolLM, InternLM, MiniCPM, LFM, ERNIE, GPT-OSS, OLMo, Falcon, Granite, and more.",
         "cta": "Get Plus",
         "dismiss": "Dismiss recommendation"
@@ -638,13 +638,13 @@
     "screenTitle": "App Info",
     "description": "An app that brings language models directly to your phone. Sits on the shoulders of llama.cpp and llama.rn.",
     "supportProject": "Support the Project",
-    "supportProjectDescription": "If you enjoy using Limi, please consider supporting the project by:",
+    "supportProjectDescription": "If you enjoy using Uchqun, please consider supporting the project by:",
     "githubButton": "Star on GitHub",
     "orBy": "or by",
     "versionCopiedTitle": "Version copied",
     "versionCopiedDescription": "Version information has been copied to clipboard",
     "tour": "Tour",
-    "tourDescription": "Replay the welcome screens to see what Limi offers.",
+    "tourDescription": "Replay the welcome screens to see what Uchqun offers.",
     "showIntroButton": "Show intro again",
     "privacyPolicy": "Privacy Policy",
     "termsOfService": "Terms of Service",
@@ -653,10 +653,10 @@
   },
   "feedback": {
     "title": "Send Feedback",
-    "description": "Your voice matters! Tell us how Limi is helping you and what we can do to make it even more useful.",
+    "description": "Your voice matters! Tell us how Uchqun is helping you and what we can do to make it even more useful.",
     "shareThoughtsButton": "Sharing your thoughts",
     "useCase": {
-      "label": "What are you using Limi for?",
+      "label": "What are you using Uchqun for?",
       "placeholder": "e.g., summarization, roleplay, etc."
     },
     "featureRequests": {
@@ -668,7 +668,7 @@
       "placeholder": "Share any other thoughts you may have."
     },
     "usageFrequency": {
-      "label": "How often do you use Limi? (Optional)",
+      "label": "How often do you use Uchqun? (Optional)",
       "options": {
         "daily": "Daily",
         "weekly": "Weekly",
@@ -739,7 +739,7 @@
     },
     "chatEmptyPlaceholder": {
       "noModelsTitle": "No Models Available",
-      "noModelsDescription": "Download a model to start chatting with Limi",
+      "noModelsDescription": "Download a model to start chatting with Uchqun",
       "noModelsButton": "Download Model",
       "activateModelTitle": "Activate Model To Get Started",
       "activateModelDescription": "Select the model and download it. After downloading, tap Load next to the model and start chatting.",
@@ -792,7 +792,7 @@
     },
     "modelErrorReportSheet": {
       "title": "Report Model Loading Issue",
-      "privacyNote": "Help us improve Limi by sharing details about this error. Review below what will be shared - you can deselect any items you prefer not to include.",
+      "privacyNote": "Help us improve Uchqun by sharing details about this error. Review below what will be shared - you can deselect any items you prefer not to include.",
       "errorMessage": "Error message",
       "modelInfo": "Model Information",
       "modelName": "Name",
@@ -810,7 +810,7 @@
       "submit": "Submit Report",
       "success": {
         "title": "Report Submitted",
-        "message": "Thank you for helping us improve Limi. Your report will help us fix this issue."
+        "message": "Thank you for helping us improve Uchqun. Your report will help us fix this issue."
       },
       "error": {
         "title": "Report Failed",
@@ -1306,7 +1306,7 @@
   },
   "camera": {
     "permissionTitle": "Camera Permission Required",
-    "permissionMessage": "Limi needs camera access to analyze images",
+    "permissionMessage": "Uchqun needs camera access to analyze images",
     "requestingPermission": "Requesting camera permission...",
     "noDevice": "No camera device found",
     "errorTitle": "Camera Error",
@@ -1320,7 +1320,7 @@
   },
   "video": {
     "permissionTitle": "Camera Permission Required",
-    "permissionMessage": "Limi needs camera access for video analysis",
+    "permissionMessage": "Uchqun needs camera access for video analysis",
     "requestingPermission": "Requesting camera permission...",
     "noDevice": "No camera device found",
     "errorTitle": "Camera Error",
@@ -1776,7 +1776,7 @@
     "continueAnywayCta": "Continue anyway",
     "chooseSmallerModelCta": "Choose a smaller model",
     "startLabel": "Start voice mode",
-    "startLockedLabel": "Hands-free voice, Limi Plus",
+    "startLockedLabel": "Hands-free voice, Uchqun Plus",
     "startLockedHint": "Opens a short preview. Typing and dictation stay free.",
     "teaserTitle": "Voice conversation is a Plus feature",
     "teaserBody": "Talk hands-free. It answers aloud.",
@@ -1788,14 +1788,14 @@
     "skip": "Skip",
     "skipForNow": "Skip for now",
     "splash": {
-      "brand": "Limi"
+      "brand": "Uchqun"
     },
     "screen1": {
       "title": "Meet your pals.",
       "titleAccent": "pals.",
       "body": "Smart little friends that live inside your phone.\nLet’s get you set up - it’ll take a minute.",
       "cta": "Show me Around",
-      "eyebrow": "Welcome to Limi"
+      "eyebrow": "Welcome to Uchqun"
     },
     "screen2": {
       "title": "Anytime,\nAnywhere.",
@@ -1882,11 +1882,11 @@
     "retry": "Retry"
   },
   "plus": {
-    "eyebrow": "Limi Plus",
+    "eyebrow": "Uchqun Plus",
     "headline": "Push local AI further.",
-    "subline": "Plus keeps Limi free and open source. The extra features are our thanks.",
-    "unsupportedSubline": "Plus features don't run on this phone yet. You can still support Limi.",
-    "thanksHeadline": "Thank you for keeping Limi going.",
+    "subline": "Plus keeps Uchqun free and open source. The extra features are our thanks.",
+    "unsupportedSubline": "Plus features don't run on this phone yet. You can still support Uchqun.",
+    "thanksHeadline": "Thank you for keeping Uchqun going.",
     "thanksSubline": "Plus is unlocked on this device.",
     "features": {
       "handsFreeVoice": "Hands-free voice",
@@ -1928,7 +1928,7 @@
     "noPurchaseFound": "No Plus purchase found.",
     "restoreFailed": "Couldn't reach the store. Try again.",
     "sidebar": {
-      "title": "Limi Plus",
+      "title": "Uchqun Plus",
       "unlocked": "Unlocked",
       "subtitleOne": "{{first}}",
       "subtitleTwo": "{{first}}, {{second}}",

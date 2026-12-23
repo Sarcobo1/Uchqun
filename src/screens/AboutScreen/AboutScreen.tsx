@@ -181,7 +181,7 @@ export const AboutScreen: React.FC = () => {
             </View>
             <View style={styles.headerContent}>
               <Text variant="titleLarge" style={styles.title}>
-                Limi
+                Uchqun
               </Text>
               <Text variant="bodyMedium" style={styles.description}>
                 100% lokal, maxfiy, ochiq kodli
@@ -224,9 +224,9 @@ export const AboutScreen: React.FC = () => {
               <Text style={styles.authorRole}>PocketPal AI asoslari</Text>
             </View>
             <View style={styles.authorItem}>
-              <Text style={styles.authorName}>OpenLimi</Text>
+              <Text style={styles.authorName}>Uchqun</Text>
               <Text style={styles.authorRole}>
-                Limi dizayni va mahalliylashtirish
+                Uchqun dizayni va mahalliylashtirish
               </Text>
             </View>
           </View>

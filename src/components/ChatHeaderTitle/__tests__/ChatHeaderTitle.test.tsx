@@ -10,13 +10,13 @@ describe('ChatHeaderTitle', () => {
     jest.clearAllMocks();
   });
 
-  it('renders "Limi" when no active session exists', () => {
+  it('renders "Uchqun" when no active session exists', () => {
     runInAction(() => {
       chatSessionStore.resetActiveSession();
       chatSessionStore.sessions = [];
     });
     const {getByText} = render(<ChatHeaderTitle />);
-    expect(getByText('Limi')).toBeTruthy();
+    expect(getByText('Uchqun')).toBeTruthy();
   });
 
   it('renders session title when active session exists', () => {

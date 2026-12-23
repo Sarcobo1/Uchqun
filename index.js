@@ -21,6 +21,6 @@ AppRegistry.registerComponent(appName, () => App);
 if (appName !== 'PocketPal') {
   AppRegistry.registerComponent('PocketPal', () => App);
 }
-if (appName !== 'Limi') {
-  AppRegistry.registerComponent('Limi', () => App);
+if (appName !== 'Uchqun') {
+  AppRegistry.registerComponent('Uchqun', () => App);
 }

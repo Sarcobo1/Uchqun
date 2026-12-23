@@ -48,7 +48,7 @@ export const ChatEmptyPlaceholder = ({
         {getTimeGreeting(now)}
       </Text>
       <Text style={styles.headingSubtitle}>
-        OpenLimi’dan xohlagan narsangizni so‘rang yoki vazifa bering.
+        Uchqun’dan xohlagan narsangizni so‘rang yoki vazifa bering.
       </Text>
     </View>
   );

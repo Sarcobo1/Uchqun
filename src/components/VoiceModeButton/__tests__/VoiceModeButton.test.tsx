@@ -57,7 +57,7 @@ describe('VoiceModeButton', () => {
     const button = getByTestId('voice-mode-button');
     expect(getByTestId('voice-mode-lock')).toBeTruthy();
     expect(button.props.accessibilityLabel).toMatch(
-      /Hands-free voice, (PocketPal|Limi) Plus/,
+      /Hands-free voice, (PocketPal|Uchqun) Plus/,
     );
     expect(button.props.accessibilityHint).toBe(
       'Opens a short preview. Typing and dictation stay free.',

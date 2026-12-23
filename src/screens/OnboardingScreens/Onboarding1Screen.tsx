@@ -15,7 +15,7 @@ export const Onboarding1Screen: React.FC = observer(() => {
   return (
     <OnboardingScaffold
       step={1}
-      illustration={<LimiGhost size={112} state="default" label="Limi" />}
+      illustration={<LimiGhost size={112} state="default" label="Uchqun" />}
       content={
         <OnboardingContent
           eyebrow={t.screen1.eyebrow}

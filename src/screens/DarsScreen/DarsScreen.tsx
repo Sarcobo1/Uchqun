@@ -103,7 +103,7 @@ const PREBUILT_LESSONS: Lesson[] = [
         highlight_lines: [2, 3],
         diagramTitle: 'PROMISE RESOLUTION',
         diagram: `[async funksiya] -> [await fetch] (kutish) -> [JSON] -> [Data]`,
-        output: 'Foydalanuvchi: "Limi AI"',
+        output: 'Foydalanuvchi: "Uchqun AI"',
         narration:
           'Async va Await kalit soʻzlari asinxron kodni xuddi oddiy sinxron kod kabi qulay oʻqilishini taʼminlaydi. Await faqat async funksiyalar ichida ishlaydi.',
       },
@@ -789,16 +789,16 @@ export const DarsScreen: React.FC = observer(() => {
               </View>
             </View>
 
-            {/* Izoh kartasi: Ghost + Limi tushuntiryapti */}
+            {/* Izoh kartasi: Ghost + Uchqun tushuntiryapti */}
             <View style={styles.explanationCard} testID="dars-explanation">
               <View style={styles.explanationHeader}>
                 <LimiGhost
                   size={28}
                   state={isPlaying ? 'working' : 'default'}
-                  label="Limi"
+                  label="Uchqun"
                 />
                 <View style={{flex: 1}}>
-                  <Text style={styles.explanationTitle}>Limi tushuntiryapti</Text>
+                  <Text style={styles.explanationTitle}>Uchqun tushuntiryapti</Text>
                   <Text style={styles.cardEyebrow}>
                     {isPlaying ? '🔊 Ovozli tushuntirish ketyapti...' : 'Ovozli dars tayyor'}
                   </Text>
@@ -902,9 +902,9 @@ export const DarsScreen: React.FC = observer(() => {
                 testID="dars-topics-back-button">
                 <Text style={styles.controlIconText}>←</Text>
               </TouchableOpacity>
-              <LimiGhost size={32} state="default" label="Limi Dars" />
+              <LimiGhost size={32} state="default" label="Uchqun Dars" />
               <View>
-                <Text style={styles.screenTitle}>Limi Dars</Text>
+                <Text style={styles.screenTitle}>Uchqun Dars</Text>
                 <Text style={styles.cardEyebrow}>Interaktiv va ovozli taʼlim</Text>
               </View>
             </View>
@@ -915,7 +915,7 @@ export const DarsScreen: React.FC = observer(() => {
                 <Text style={styles.customTopicTitle}>✨ Oʻz darsingizni yarating</Text>
               </View>
               <Text style={styles.customTopicSubtitle}>
-                Istalgan mavzuni yozing — Limi sizga interaktiv kod, vizual doska va ovozli dars tayyorlab beradi.
+                Istalgan mavzuni yozing — Uchqun sizga interaktiv kod, vizual doska va ovozli dars tayyorlab beradi.
               </Text>
 
               <TextInput

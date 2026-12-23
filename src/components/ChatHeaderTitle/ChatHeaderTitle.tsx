@@ -16,10 +16,10 @@ export const ChatHeaderTitle: React.FC = observer(() => {
 
   return (
     <View style={styles.container}>
-      <LimiGhost size={26} state="default" label="Limi" />
+      <LimiGhost size={26} state="default" label="Uchqun" />
       <View style={styles.titleWrapper}>
         <Text numberOfLines={1} variant="titleSmall" style={styles.title}>
-          {activeSession?.title || 'Limi'}
+          {activeSession?.title || 'Uchqun'}
         </Text>
         {activeModel?.name && (
           <Text numberOfLines={1} variant="bodySmall" style={styles.modelName}>

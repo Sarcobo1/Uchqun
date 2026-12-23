@@ -37,13 +37,14 @@ export const Avatar = React.memo(
         !currentUserIsAuthor &&
         (!author.firstName ||
           author.id === 'assistant' ||
+          author.firstName === 'Uchqun' ||
           author.firstName === 'Limi')
       ) {
         return (
           <LimiGhost
             size={36}
             state="default"
-            label="Limi"
+            label="Uchqun"
             style={styles.ghost}
           />
         );

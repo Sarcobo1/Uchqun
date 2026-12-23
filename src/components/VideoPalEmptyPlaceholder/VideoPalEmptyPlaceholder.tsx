@@ -21,7 +21,7 @@ export const VideoPalEmptyPlaceholder = observer(
     return (
       <View
         style={[styles.container, {paddingBottom: bottomComponentHeight + 20}]}>
-        <LimiGhost state="sleeping" size={80} label="Limi mascot" />
+        <LimiGhost state="sleeping" size={80} label="Uchqun mascot" />
 
         <View style={styles.content}>
           <Text style={styles.title}>{l10n.video.emptyPlaceholder.title}</Text>

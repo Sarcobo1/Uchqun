@@ -12,7 +12,7 @@ const SPLASH_MIN_DWELL_MS = 600;
 
 /**
  * Brand splash — post-hydration, pre-Onboarding-1.
- * Renders LimiGhost (default) + "Limi" (56/500).
+ * Renders LimiGhost (default) + "Uchqun" (56/500).
  */
 export const SplashScreen: React.FC = () => {
   const navigation = useNavigation<any>();
@@ -28,8 +28,8 @@ export const SplashScreen: React.FC = () => {
 
   return (
     <View testID="onboarding-splash" style={styles.root}>
-      <LimiGhost size={100} state="default" label="Limi" />
-      <Text style={styles.brandTitle}>Limi</Text>
+      <LimiGhost size={100} state="default" label="Uchqun" />
+      <Text style={styles.brandTitle}>Uchqun</Text>
     </View>
   );
 };
