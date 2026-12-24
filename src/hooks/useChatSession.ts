@@ -517,16 +517,16 @@ const prepareCompletion = async ({
 
   // MNN models (especially Qwen3-Thinking variants) overthink and rarely emit
   // the closing tag, which leaves the whole reply stuck in the thinking bubble.
-  // Default them to direct answers unless the user explicitly picks a thinking
-  // mode. Other engines keep their existing behaviour.
+  // Default them to direct answers in ALL modes (not just auto) so the answer
+  // is always produced as content instead of being trapped in reasoning.
   const isMnnActive =
     (modelStore.activeModel as {engine?: string} | null)?.engine === 'mnn';
   const shouldThink =
-    chatMode === 'thinking' ||
-    chatMode === 'code' ||
-    (chatMode !== 'fast' &&
-      cleanCompletionParams.enable_thinking !== false &&
-      !(isMnnActive && chatMode === 'auto'));
+    !isMnnActive &&
+    (chatMode === 'thinking' ||
+      chatMode === 'code' ||
+      (chatMode !== 'fast' &&
+        cleanCompletionParams.enable_thinking !== false));
 
   if (!shouldThink || spoken) {
     cleanCompletionParams.enable_thinking = false;

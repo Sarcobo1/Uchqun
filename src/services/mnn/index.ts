@@ -215,7 +215,10 @@ export const splitMnnThinking = (
     const close = after.indexOf(THINK_CLOSE);
     if (close < 0) {
       const keep = partialSuffixMatch(after, THINK_CLOSE);
-      reasoning += after.slice(0, after.length - keep);
+      // When thinking is off the model may still wrap its answer in an
+      // unclosed <think> block; treat that trailing text as the answer so it
+      // is not trapped in the reasoning bubble.
+      content += after.slice(0, after.length - keep);
       break;
     }
     reasoning += after.slice(0, close);
