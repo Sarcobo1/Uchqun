@@ -25,7 +25,7 @@ export const MNN_CONFIG_FILE = 'config.json';
 /** Token event emitted by the native module for the active generation. */
 const TOKEN_EVENT = 'MnnLlmToken';
 
-const DEFAULT_MAX_NEW_TOKENS = 2048;
+const DEFAULT_MAX_NEW_TOKENS = 4096;
 const MAX_NEW_TOKENS_CAP = 8192;
 
 export const isMnnModel = (model?: Pick<Model, 'engine'> | null): boolean =>
