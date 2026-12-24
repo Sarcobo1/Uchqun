@@ -196,6 +196,13 @@ export const splitMnnThinking = (
   let reasoning = '';
   let content = '';
   let rest = text;
+  // A bare closing tag means the prompt opened the think block already.
+  const firstOpen = rest.indexOf(THINK_OPEN);
+  const firstClose = rest.indexOf(THINK_CLOSE);
+  if (firstClose >= 0 && (firstOpen < 0 || firstClose < firstOpen)) {
+    reasoning += rest.slice(0, firstClose);
+    rest = rest.slice(firstClose + THINK_CLOSE.length);
+  }
   while (rest.length > 0) {
     const open = rest.indexOf(THINK_OPEN);
     if (open < 0) {
@@ -392,17 +399,35 @@ export class MnnContext {
       throw new Error('MNN could not load this model');
     }
     const context = new MnnContext(options, sessionId);
+    let capable = false;
     try {
       const probe = await NativeMnnLlm.applyChatTemplate(
         sessionId,
         JSON.stringify([{role: 'user', content: 'hi'}]),
       );
-      context.thinkingCapable =
+      capable =
         typeof probe === 'string' &&
         (probe.includes(THINK_OPEN) || probe.includes(THINK_CLOSE));
     } catch {
       // A missing template probe must not stop the model from loading.
     }
+    if (!capable) {
+      // The probe can fail without stopping generation. Fall back to the
+      // model config: thinking-aware templates declare enable_thinking in
+      // their jinja context.
+      try {
+        const rawConfig = await RNFS.readFile(options.configPath, 'utf8');
+        const parsed = JSON.parse(rawConfig) as {
+          jinja?: {context?: {enable_thinking?: unknown}};
+        };
+        if (typeof parsed?.jinja?.context?.enable_thinking === 'boolean') {
+          capable = true;
+        }
+      } catch {
+        // Keep the probe result when the config cannot be read.
+      }
+    }
+    context.thinkingCapable = capable;
     return context;
   }
 
@@ -469,6 +494,17 @@ export class MnnContext {
       }
       const text = split.content;
       const reasoning = split.reasoning;
+      console.log(
+        '[MnnContext] result',
+        JSON.stringify({
+          thinking,
+          capable: this.thinkingCapable,
+          rawLength: rawText.length,
+          hasCloseTag: rawText.includes(THINK_CLOSE),
+          contentLength: text.length,
+          reasoningLength: reasoning.length,
+        }),
+      );
       const promptN = Number(result?.promptTokens) || 0;
       const predictedN = Number(result?.predictedTokens) || 0;
       const promptMs = Math.max(0, Number(result?.prefillMs) || 0);
