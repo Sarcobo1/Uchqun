@@ -35,8 +35,8 @@ export class UIStore {
   // Default: dark mode (Limi)
   colorScheme: 'light' | 'dark' = 'dark';
 
-  // Current selected language (default to English)
-  _language: AvailableLanguage = 'en';
+  // Current selected language (default to Uzbek for the Uchqun fork)
+  _language: AvailableLanguage = 'uz';
 
   // List of supported languages (derived from locales registry)
   get supportedLanguages(): readonly AvailableLanguage[] {

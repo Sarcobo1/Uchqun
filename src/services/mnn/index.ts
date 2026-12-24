@@ -25,7 +25,7 @@ export const MNN_CONFIG_FILE = 'config.json';
 /** Token event emitted by the native module for the active generation. */
 const TOKEN_EVENT = 'MnnLlmToken';
 
-const DEFAULT_MAX_NEW_TOKENS = 1024;
+const DEFAULT_MAX_NEW_TOKENS = 2048;
 const MAX_NEW_TOKENS_CAP = 8192;
 
 export const isMnnModel = (model?: Pick<Model, 'engine'> | null): boolean =>
@@ -142,9 +142,9 @@ const buildRuntimeConfigJson = (options: MnnContextOptions): string => {
     thread_num: Math.max(1, Math.floor(options.threads ?? 4)),
     precision: 'low',
     memory: 'low',
-    use_mmap: false,
-    reuse_kv: false,
-    prompt_cache: false,
+    use_mmap: true,
+    reuse_kv: true,
+    prompt_cache: true,
   };
   if (options.tmpDir) {
     config.tmp_path = options.tmpDir;
@@ -483,28 +483,9 @@ export class MnnContext {
           ? result.text
           : record.raw;
       const activeThinking = thinking && this.thinkingCapable;
-      let split = splitMnnThinking(rawText, activeThinking);
-      if (activeThinking && !rawText.includes(THINK_CLOSE)) {
-        // The model never closed its think block: show what it wrote rather
-        // than an empty reply.
-        split = {
-          reasoning: split.reasoning,
-          content: rawText.replace(/^\s+/, ''),
-        };
-      }
+      const split = splitMnnThinking(rawText, activeThinking);
       const text = split.content;
       const reasoning = split.reasoning;
-      console.log(
-        '[MnnContext] result',
-        JSON.stringify({
-          thinking,
-          capable: this.thinkingCapable,
-          rawLength: rawText.length,
-          hasCloseTag: rawText.includes(THINK_CLOSE),
-          contentLength: text.length,
-          reasoningLength: reasoning.length,
-        }),
-      );
       const promptN = Number(result?.promptTokens) || 0;
       const predictedN = Number(result?.predictedTokens) || 0;
       const promptMs = Math.max(0, Number(result?.prefillMs) || 0);

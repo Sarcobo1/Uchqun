@@ -392,6 +392,11 @@ JNIEXPORT jstring JNICALL Java_com_pocketpal_MnnLlmModule_nativeGenerate(
     session->llm->response(messages, &os, kEndMarker, 0);
 
     const int maxNew = maxNewTokens > 0 ? maxNewTokens : 512;
+    // Decode in small chunks instead of one token at a time. MNN's generate(n)
+    // runs the decode loop inside the engine, which is much faster than
+    // crossing back into Java/Kotlin for every single token, while the chunk
+    // size keeps Stop responsive within a few tokens.
+    const int chunkSize = 8;
     int generated = 0;
     auto* ctx = const_cast<LlmContext*>(session->llm->getContext());
     while (!state.finished && !session->stopRequested.load() &&
@@ -410,8 +415,10 @@ JNIEXPORT jstring JNICALL Java_com_pocketpal_MnnLlmModule_nativeGenerate(
                 ctx->status = LlmStatus::RUNNING;
             }
         }
-        session->llm->generate(1);
-        ++generated;
+        const int remaining = maxNew - generated;
+        const int step = remaining < chunkSize ? remaining : chunkSize;
+        session->llm->generate(step);
+        generated += step;
         if (session->stopRequested.load()) {
             break;
         }
