@@ -108,8 +108,9 @@ const App = observer(() => {
   const styles = createStyles(theme);
   const currentL10n = l10n[uiStore.language];
 
-  // Initialize locale with the current language
+  // One-time migration to Uzbek for older installs, then init locale.
   React.useEffect(() => {
+    uiStore.bootstrapLanguage();
     initLocale(uiStore.language);
   }, []);
 

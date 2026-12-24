@@ -38,6 +38,10 @@ export class UIStore {
   // Current selected language (default to Uzbek for the Uchqun fork)
   _language: AvailableLanguage = 'uz';
 
+  // One-time migration flag: older installs persisted 'en' as the default.
+  // On first run after this change we switch them to 'uz'.
+  _languageBootstrapped: boolean = false;
+
   // List of supported languages (derived from locales registry)
   get supportedLanguages(): readonly AvailableLanguage[] {
     return localesSupportedLanguages;
@@ -128,6 +132,7 @@ export class UIStore {
         'displayMemUsage',
         'benchmarkShareDialog',
         '_language',
+        '_languageBootstrapped',
         'toolCompatWarnedModels',
         'hasCompletedOnboarding',
         'onboardingTopicsSnapshot',
@@ -164,6 +169,17 @@ export class UIStore {
     runInAction(() => {
       this._language = language;
     });
+  }
+
+  // One-time migration: older installs persisted 'en' as the default language.
+  // Switch them to 'uz' on the first run after this change, then never again.
+  bootstrapLanguage() {
+    if (!this._languageBootstrapped) {
+      runInAction(() => {
+        this._language = 'uz';
+        this._languageBootstrapped = true;
+      });
+    }
   }
   get language() {
     // If the language is not in l10n, return 'en'
