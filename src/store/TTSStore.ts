@@ -1881,15 +1881,17 @@ export class TTSStore {
    * Share) and copy it into the public Downloads folder on Android via
    * MediaStore. Returns paths for sharing and user confirmation.
    */
-  async renderToWavFile(
-    text: string,
-  ): Promise<{cachePath: string; fileName: string; downloadsPath: string | null}> {
+  async renderToWavFile(text: string): Promise<{
+    cachePath: string;
+    fileName: string;
+    downloadsPath: string | null;
+  }> {
     if (!this.isTTSAvailable || !this.currentVoice) {
       throw new Error('TTS mavjud emas yoki ovoz tanlanmagan');
     }
     if (this.currentVoice.engine === 'system') {
       throw new Error(
-        'Tizim ovozini WAV faylga saqlab bo\'lmaydi. Kokoro, Supertonic yoki Kitten modelini tanlang.',
+        "Tizim ovozini WAV faylga saqlab bo'lmaydi. Kokoro, Supertonic yoki Kitten modelini tanlang.",
       );
     }
 

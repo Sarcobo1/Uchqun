@@ -88,7 +88,7 @@ const CREATION_CODE_RE = wordPattern(
 const LIVE_DATA_RE = wordPattern(
   [
     // News & current events
-    '(?:latest|breaking|today[\'’]?s|recent|world|local)?\\s*news',
+    "(?:latest|breaking|today['’]?s|recent|world|local)?\\s*news",
     'headlines',
     'what\\s+happened\\s+today',
     `(?:bugungi|so['’]?nggi|oxirgi|jahon|dunyo|ozbekiston|o['’]?zbekiston)?\\s*yangilik${W_TAIL}`,

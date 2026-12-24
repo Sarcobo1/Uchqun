@@ -1,11 +1,7 @@
 import {makeAutoObservable, runInAction} from 'mobx';
 import {makePersistable} from 'mobx-persist-store';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import {
-  NativeEventEmitter,
-  NativeModules,
-  Platform,
-} from 'react-native';
+import {NativeEventEmitter, NativeModules, Platform} from 'react-native';
 import {modelStore} from './ModelStore';
 import type {Model} from '../utils/types';
 
@@ -39,7 +35,8 @@ export interface NetworkStatus {
 const IDLE_UNLOAD_SECONDS = 10 * 60; // 10 daqiqa
 
 function generateApiKey(): string {
-  const chars = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+  const chars =
+    'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
   let token = 'pk-';
   for (let i = 0; i < 32; i++) {
     token += chars.charAt(Math.floor(Math.random() * chars.length));
@@ -88,7 +85,13 @@ export class ApiServerStore {
 
     makePersistable(this, {
       name: 'ApiServerStore',
-      properties: ['apiKey', 'port', 'deployedModelId', 'modelAlias', 'relayUrl'],
+      properties: [
+        'apiKey',
+        'port',
+        'deployedModelId',
+        'modelAlias',
+        'relayUrl',
+      ],
       storage: AsyncStorage,
     });
   }
@@ -160,9 +163,13 @@ export class ApiServerStore {
   }
 
   async refreshNetworkStatus(): Promise<NetworkStatus> {
-    if (Platform.OS === 'android' && ApiServerModule?.checkInternetConnectivity) {
+    if (
+      Platform.OS === 'android' &&
+      ApiServerModule?.checkInternetConnectivity
+    ) {
       try {
-        const res: NetworkStatus = await ApiServerModule.checkInternetConnectivity();
+        const res: NetworkStatus =
+          await ApiServerModule.checkInternetConnectivity();
         runInAction(() => {
           this.isInternetConnected = Boolean(res.isConnected);
           this.networkType = res.networkType || 'none';
@@ -193,7 +200,11 @@ export class ApiServerStore {
     }
   }
 
-  async start(): Promise<{ok: boolean; reason?: 'no_internet' | 'no_model' | 'error'; message?: string}> {
+  async start(): Promise<{
+    ok: boolean;
+    reason?: 'no_internet' | 'no_model' | 'error';
+    message?: string;
+  }> {
     if (this.isRunning) {
       return {ok: true};
     }
@@ -216,12 +227,14 @@ export class ApiServerStore {
       if (!net.isConnected) {
         runInAction(() => {
           this.isStarting = false;
-          this.lastError = 'Internet o\'chirilgan. Modelni online qilish uchun internetni yoqing.';
+          this.lastError =
+            "Internet o'chirilgan. Modelni online qilish uchun internetni yoqing.";
         });
         return {
           ok: false,
           reason: 'no_internet',
-          message: 'Modelni online qilish uchun Wi-Fi yoki mobil internetni yoqing.',
+          message:
+            'Modelni online qilish uchun Wi-Fi yoki mobil internetni yoqing.',
         };
       }
 
@@ -301,7 +314,7 @@ export class ApiServerStore {
       path: '/stop',
       status: 200,
       latencyMs: 0,
-      note: 'API server to\'xtatildi',
+      note: "API server to'xtatildi",
     });
   }
 
@@ -321,7 +334,7 @@ export class ApiServerStore {
       path: '/unload',
       status: 200,
       latencyMs: 0,
-      note: 'Model RAMdan qo\'lda bo\'shatildi',
+      note: "Model RAMdan qo'lda bo'shatildi",
     });
   }
 
@@ -338,7 +351,10 @@ export class ApiServerStore {
   }
 
   private syncNotification() {
-    if (Platform.OS === 'android' && ApiServerModule?.updateServiceNotification) {
+    if (
+      Platform.OS === 'android' &&
+      ApiServerModule?.updateServiceNotification
+    ) {
       ApiServerModule.updateServiceNotification(
         this.effectiveModelName,
         this.isModelInRam,
@@ -408,7 +424,7 @@ export class ApiServerStore {
         path: '/auto-unload',
         status: 200,
         latencyMs: 0,
-        note: '10 daqiqa so\'rov kelmadi — telefon qizimasligi uchun RAMdan bo\'shatildi',
+        note: "10 daqiqa so'rov kelmadi — telefon qizimasligi uchun RAMdan bo'shatildi",
       });
     } catch (e: any) {
       console.warn('[ApiServerStore] Auto-unload error:', e);
@@ -470,7 +486,7 @@ export class ApiServerStore {
   }
 
   private isAuthorized(headers: Record<string, string>): boolean {
-    const auth = headers['authorization'] || headers['Authorization'] || '';
+    const auth = headers.authorization || headers.Authorization || '';
     if (!auth) return false;
     const token = auth.replace(/^Bearer\s+/i, '').trim();
     return token === this.apiKey;
@@ -508,7 +524,8 @@ export class ApiServerStore {
       if (!this.isAuthorized(headers)) {
         this.sendJson(requestId, 401, {
           error: {
-            message: 'Invalid or missing API key. Pass Authorization: Bearer <api_key>',
+            message:
+              'Invalid or missing API key. Pass Authorization: Bearer <api_key>',
             type: 'authentication_error',
             code: 'invalid_api_key',
           },
@@ -518,7 +535,7 @@ export class ApiServerStore {
           path,
           status: 401,
           latencyMs: Date.now() - start,
-          note: 'Noto\'g\'ri API kalit',
+          note: "Noto'g'ri API kalit",
         });
         return;
       }
@@ -547,7 +564,10 @@ export class ApiServerStore {
           parsed = JSON.parse(body || '{}');
         } catch {
           this.sendJson(requestId, 400, {
-            error: {message: 'Invalid JSON body', type: 'invalid_request_error'},
+            error: {
+              message: 'Invalid JSON body',
+              type: 'invalid_request_error',
+            },
           });
           return;
         }
@@ -610,7 +630,11 @@ export class ApiServerStore {
             const completionId = `chatcmpl-${Date.now()}`;
             const created = Math.floor(Date.now() / 1000);
 
-            if (stream && Platform.OS === 'android' && ApiServerModule?.startStream) {
+            if (
+              stream &&
+              Platform.OS === 'android' &&
+              ApiServerModule?.startStream
+            ) {
               ApiServerModule.startStream(requestId, 200, '{}');
               const res = await ctx.completion(
                 {

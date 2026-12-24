@@ -14,9 +14,9 @@ describe('shouldAttachWebSearch', () => {
   });
 
   it('returns false for coding, math, HTML/Canvas building, and general knowledge', () => {
-    expect(shouldAttachWebSearch('Write a Python function to sort a list')).toBe(
-      false,
-    );
+    expect(
+      shouldAttachWebSearch('Write a Python function to sort a list'),
+    ).toBe(false);
     expect(shouldAttachWebSearch('2 + 2 nechchi?')).toBe(false);
     expect(shouldAttachWebSearch('Build a landing page in HTML')).toBe(false);
     expect(shouldAttachWebSearch('Make a news website in HTML')).toBe(false);
@@ -30,7 +30,9 @@ describe('shouldAttachWebSearch', () => {
   });
 
   it('returns true for explicit search requests in EN/UZ/RU', () => {
-    expect(shouldAttachWebSearch('Search for React Native releases')).toBe(true);
+    expect(shouldAttachWebSearch('Search for React Native releases')).toBe(
+      true,
+    );
     expect(shouldAttachWebSearch('Internetdan Python darslarini qidir')).toBe(
       true,
     );

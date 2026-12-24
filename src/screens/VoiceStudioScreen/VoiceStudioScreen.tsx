@@ -147,7 +147,7 @@ export const VoiceStudioScreen: React.FC = observer(() => {
     if (!asrStore.isSelectedTierReady) {
       Alert.alert(
         'Whisper modeli yuklanmagan',
-        'Settings > Voice Input ga o\'ting va Whisper modelini yuklab oling.',
+        "Settings > Voice Input ga o'ting va Whisper modelini yuklab oling.",
         [{text: 'OK'}],
       );
       return;
@@ -177,7 +177,10 @@ export const VoiceStudioScreen: React.FC = observer(() => {
     if (!sttText.trim()) {
       return;
     }
-    chatSessionStore.saveDraft(chatSessionStore.activeSessionId ?? 'new_chat_draft', sttText);
+    chatSessionStore.saveDraft(
+      chatSessionStore.activeSessionId ?? 'new_chat_draft',
+      sttText,
+    );
     navigation.navigate(ROUTES.CHAT);
   };
 
@@ -224,7 +227,7 @@ export const VoiceStudioScreen: React.FC = observer(() => {
     if (!ttsStore.isTTSAvailable) {
       Alert.alert(
         'TTS mavjud emas',
-        'Matndan ovozga o\'chirish uchun avval Settings > Voice > TTS modelini yuklab oling.',
+        "Matndan ovozga o'chirish uchun avval Settings > Voice > TTS modelini yuklab oling.",
         [{text: 'OK'}],
       );
       return;
@@ -248,17 +251,26 @@ export const VoiceStudioScreen: React.FC = observer(() => {
   useEffect(() => {
     if (!currentEngine || currentEngine === 'system') {
       // Try first installed neural engine
-      const neural: NeuralEngineId[] = ['kokoro', 'supertonic', 'kitten', 'phonon'];
+      const neural: NeuralEngineId[] = [
+        'kokoro',
+        'supertonic',
+        'kitten',
+        'phonon',
+      ];
       const activeId = neural.find(
         id => ttsStore.getDownloadState(id) === 'ready',
       );
       if (activeId) {
-        ttsStore.getVoicesForEngine(activeId).then(setEngineVoices).catch(() => {});
+        ttsStore
+          .getVoicesForEngine(activeId)
+          .then(setEngineVoices)
+          .catch(() => {});
       } else {
         setEngineVoices([]);
       }
     } else {
-      ttsStore.getVoicesForEngine(currentEngine as NeuralEngineId)
+      ttsStore
+        .getVoicesForEngine(currentEngine as NeuralEngineId)
         .then(setEngineVoices)
         .catch(() => {});
     }
@@ -270,7 +282,10 @@ export const VoiceStudioScreen: React.FC = observer(() => {
       return;
     }
     if (!ttsStore.isTTSAvailable) {
-      Alert.alert('TTS mavjud emas', 'Avval ovoz modelini yuklab oling va tanlang.');
+      Alert.alert(
+        'TTS mavjud emas',
+        'Avval ovoz modelini yuklab oling va tanlang.',
+      );
       return;
     }
     await ensureNeuralVoiceSelected();
@@ -284,8 +299,7 @@ export const VoiceStudioScreen: React.FC = observer(() => {
     ReactNativeHapticFeedback.trigger('impactMedium', hapticOptions);
     setIsExporting(true);
     try {
-      const {downloadsPath, fileName} =
-        await ttsStore.renderToWavFile(ttsText);
+      const {downloadsPath, fileName} = await ttsStore.renderToWavFile(ttsText);
       if (Platform.OS === 'android') {
         Alert.alert(
           '✅ Audio saqlandi',
@@ -296,7 +310,7 @@ export const VoiceStudioScreen: React.FC = observer(() => {
         );
       }
     } catch (e: any) {
-      Alert.alert('Xatolik', e?.message ?? 'Audio yaratib bo\'lmadi.');
+      Alert.alert('Xatolik', e?.message ?? "Audio yaratib bo'lmadi.");
     } finally {
       setIsExporting(false);
     }
@@ -323,7 +337,13 @@ export const VoiceStudioScreen: React.FC = observer(() => {
   const isTTSReady = ttsStore.isTTSAvailable;
   const isSTTReady = asrStore.asrAvailable && asrStore.isSelectedTierReady;
 
-  const WHISPER_TIERS: {tier: AsrTier; name: string; size: string; badge: string; desc: string}[] = [
+  const WHISPER_TIERS: {
+    tier: AsrTier;
+    name: string;
+    size: string;
+    badge: string;
+    desc: string;
+  }[] = [
     {
       tier: 'base',
       name: 'Whisper Base',
@@ -336,7 +356,7 @@ export const VoiceStudioScreen: React.FC = observer(() => {
       name: 'Whisper Small',
       size: '~265 MB',
       badge: '🎯 Yuqori aniqlik (6GB+ RAM)',
-      desc: 'Shovqinli muhitda ham so\'zlarni va atamalarni yuqori aniqlikda taniydi.',
+      desc: "Shovqinli muhitda ham so'zlarni va atamalarni yuqori aniqlikda taniydi.",
     },
     {
       tier: 'large-turbo',
@@ -368,7 +388,7 @@ export const VoiceStudioScreen: React.FC = observer(() => {
       name: 'Supertonic TTS',
       size: '~65 MB',
       badge: '⚡ Tezkor ovoz',
-      desc: 'Kam resurs talab qiluvchi, o\'ta tezkor neyron ovoz generatori.',
+      desc: "Kam resurs talab qiluvchi, o'ta tezkor neyron ovoz generatori.",
       onDownload: () => ttsStore.downloadSupertonic(),
     },
     {
@@ -382,9 +402,9 @@ export const VoiceStudioScreen: React.FC = observer(() => {
     {
       id: 'system',
       name: 'Tizim ovozi (Platform)',
-      size: 'O\'rnatilgan',
+      size: "O'rnatilgan",
       badge: '📱 Telefon ovozi',
-      desc: 'Telefoningiz operatsion tizimidagi o\'rnatilgan standart ovoz.',
+      desc: "Telefoningiz operatsion tizimidagi o'rnatilgan standart ovoz.",
     },
   ];
 
@@ -454,7 +474,6 @@ export const VoiceStudioScreen: React.FC = observer(() => {
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled">
-
         {/* ===== STT TAB ===== */}
         {activeTab === 'stt' && (
           <View>
@@ -480,10 +499,12 @@ export const VoiceStudioScreen: React.FC = observer(() => {
 
             {/* Recommended STT models fitting the device */}
             <View style={styles.recommendedSection}>
-              <Text style={styles.recommendedTitle}>📱 Qurilmangizga mos STT modellari (Whisper)</Text>
+              <Text style={styles.recommendedTitle}>
+                📱 Qurilmangizga mos STT modellari (Whisper)
+              </Text>
               <Text style={styles.recommendedSub}>
                 {isSTTReady
-                  ? 'Boshqa Whisper o\'lchamini tanlashingiz yoki yuklab olishingiz mumkin:'
+                  ? "Boshqa Whisper o'lchamini tanlashingiz yoki yuklab olishingiz mumkin:"
                   : 'Ovozni matnga aylantirish uchun quyidagi mos modelni yuklab oling:'}
               </Text>
 
@@ -498,9 +519,23 @@ export const VoiceStudioScreen: React.FC = observer(() => {
                   <View key={item.tier} style={styles.modelItemCard}>
                     <View style={styles.modelItemHeader}>
                       <Text style={styles.modelItemTitle}>{item.name}</Text>
-                      <View style={[styles.modelItemBadge, isReady && styles.modelItemBadgeActive]}>
-                        <Text style={[styles.modelItemBadgeText, isReady && styles.modelItemBadgeTextActive]}>
-                          {isReady ? (isSelected ? '✓ Faol' : 'O\'rnatilgan') : isDownloading ? 'Yuklanmoqda' : item.size}
+                      <View
+                        style={[
+                          styles.modelItemBadge,
+                          isReady && styles.modelItemBadgeActive,
+                        ]}>
+                        <Text
+                          style={[
+                            styles.modelItemBadgeText,
+                            isReady && styles.modelItemBadgeTextActive,
+                          ]}>
+                          {isReady
+                            ? isSelected
+                              ? '✓ Faol'
+                              : "O'rnatilgan"
+                            : isDownloading
+                              ? 'Yuklanmoqda'
+                              : item.size}
                         </Text>
                       </View>
                     </View>
@@ -509,24 +544,46 @@ export const VoiceStudioScreen: React.FC = observer(() => {
                     {isDownloading && (
                       <View style={styles.modelItemProgressContainer}>
                         <View style={styles.modelItemProgressBar}>
-                          <View style={[styles.modelItemProgressFill, {width: `${Math.round(progress * 100)}%`}]} />
+                          <View
+                            style={[
+                              styles.modelItemProgressFill,
+                              {width: `${Math.round(progress * 100)}%`},
+                            ]}
+                          />
                         </View>
-                        <Text style={styles.modelItemProgressText}>{Math.round(progress * 100)}%</Text>
+                        <Text style={styles.modelItemProgressText}>
+                          {Math.round(progress * 100)}%
+                        </Text>
                       </View>
                     )}
 
                     <View style={styles.modelItemActions}>
                       {isReady ? (
                         <TouchableOpacity
-                          style={[styles.modelItemBtn, isSelected ? styles.modelItemBtnOutline : null]}
+                          style={[
+                            styles.modelItemBtn,
+                            isSelected ? styles.modelItemBtnOutline : null,
+                          ]}
                           onPress={() => asrStore.selectTier(item.tier)}>
-                          <Text style={[styles.modelItemBtnText, isSelected ? styles.modelItemBtnTextOutline : null]}>
+                          <Text
+                            style={[
+                              styles.modelItemBtnText,
+                              isSelected
+                                ? styles.modelItemBtnTextOutline
+                                : null,
+                            ]}>
                             {isSelected ? '✓ Tanlangan' : 'Faol qilish'}
                           </Text>
                         </TouchableOpacity>
                       ) : isDownloading ? (
-                        <View style={[styles.modelItemBtn, styles.modelItemBtnOutline]}>
-                          <Text style={styles.modelItemBtnTextOutline}>Yuklanmoqda...</Text>
+                        <View
+                          style={[
+                            styles.modelItemBtn,
+                            styles.modelItemBtnOutline,
+                          ]}>
+                          <Text style={styles.modelItemBtnTextOutline}>
+                            Yuklanmoqda...
+                          </Text>
                         </View>
                       ) : (
                         <TouchableOpacity
@@ -535,7 +592,9 @@ export const VoiceStudioScreen: React.FC = observer(() => {
                             asrStore.setUserASROverride(true);
                             await asrStore.downloadModel(item.tier);
                           }}>
-                          <Text style={styles.modelItemBtnText}>📥 Yuklab olish ({item.size})</Text>
+                          <Text style={styles.modelItemBtnText}>
+                            📥 Yuklab olish ({item.size})
+                          </Text>
                         </TouchableOpacity>
                       )}
                     </View>
@@ -554,7 +613,9 @@ export const VoiceStudioScreen: React.FC = observer(() => {
                 ]}
                 onPress={toggleRecording}
                 activeOpacity={0.8}
-                accessibilityLabel={isRecording ? 'Yozishni to\'xtatish' : 'Ovoz yozishni boshlash'}
+                accessibilityLabel={
+                  isRecording ? "Yozishni to'xtatish" : 'Ovoz yozishni boshlash'
+                }
                 accessibilityRole="button">
                 {isRecording ? (
                   <StopIcon stroke="#fff" width={36} height={36} />
@@ -564,10 +625,12 @@ export const VoiceStudioScreen: React.FC = observer(() => {
               </TouchableOpacity>
               <Text style={styles.timerText}>
                 {isRecording
-                  ? (asrStore.captureState === 'transcribing'
+                  ? asrStore.captureState === 'transcribing'
                     ? 'Tahlil qilinmoqda...'
-                    : formatTimer(recordSeconds))
-                  : (isSTTReady ? 'Bosib gapiring' : 'Model yuklanmagan')}
+                    : formatTimer(recordSeconds)
+                  : isSTTReady
+                    ? 'Bosib gapiring'
+                    : 'Model yuklanmagan'}
               </Text>
             </View>
 
@@ -592,7 +655,8 @@ export const VoiceStudioScreen: React.FC = observer(() => {
             {/* Transcript output */}
             <View style={styles.transcriptBox}>
               <Text style={styles.transcriptText}>
-                {sttText || (isRecording ? '...' : 'Bu yerda matn paydo bo\'ladi')}
+                {sttText ||
+                  (isRecording ? '...' : "Bu yerda matn paydo bo'ladi")}
               </Text>
             </View>
 
@@ -602,8 +666,16 @@ export const VoiceStudioScreen: React.FC = observer(() => {
                 style={[styles.actionBtn, !sttText && styles.actionBtnDisabled]}
                 onPress={handleCopyStt}
                 disabled={!sttText}>
-                <CopyIcon stroke={sttText ? theme.colors.text : '#6B7280'} width={18} height={18} />
-                <Text style={[styles.actionBtnText, !sttText && {color: '#6B7280'}]}>
+                <CopyIcon
+                  stroke={sttText ? theme.colors.text : '#6B7280'}
+                  width={18}
+                  height={18}
+                />
+                <Text
+                  style={[
+                    styles.actionBtnText,
+                    !sttText && {color: '#6B7280'},
+                  ]}>
                   Nusxa
                 </Text>
               </TouchableOpacity>
@@ -612,8 +684,16 @@ export const VoiceStudioScreen: React.FC = observer(() => {
                 style={[styles.actionBtn, !sttText && styles.actionBtnDisabled]}
                 onPress={handleSendToTts}
                 disabled={!sttText}>
-                <PlayIcon stroke={sttText ? theme.colors.text : '#6B7280'} width={18} height={18} />
-                <Text style={[styles.actionBtnText, !sttText && {color: '#6B7280'}]}>
+                <PlayIcon
+                  stroke={sttText ? theme.colors.text : '#6B7280'}
+                  width={18}
+                  height={18}
+                />
+                <Text
+                  style={[
+                    styles.actionBtnText,
+                    !sttText && {color: '#6B7280'},
+                  ]}>
                   TTS ga
                 </Text>
               </TouchableOpacity>
@@ -622,8 +702,16 @@ export const VoiceStudioScreen: React.FC = observer(() => {
                 style={[styles.actionBtn, !sttText && styles.actionBtnDisabled]}
                 onPress={handleSendToChat}
                 disabled={!sttText}>
-                <CheckBoldIcon fill={sttText ? theme.colors.text : '#6B7280'} width={18} height={18} />
-                <Text style={[styles.actionBtnText, !sttText && {color: '#6B7280'}]}>
+                <CheckBoldIcon
+                  fill={sttText ? theme.colors.text : '#6B7280'}
+                  width={18}
+                  height={18}
+                />
+                <Text
+                  style={[
+                    styles.actionBtnText,
+                    !sttText && {color: '#6B7280'},
+                  ]}>
                   Chatga
                 </Text>
               </TouchableOpacity>
@@ -656,11 +744,13 @@ export const VoiceStudioScreen: React.FC = observer(() => {
 
             {/* Recommended TTS voices fitting the device */}
             <View style={styles.recommendedSection}>
-              <Text style={styles.recommendedTitle}>🔊 Qurilmangizga mos TTS ovozlari</Text>
+              <Text style={styles.recommendedTitle}>
+                🔊 Qurilmangizga mos TTS ovozlari
+              </Text>
               <Text style={styles.recommendedSub}>
                 {isTTSReady
-                  ? 'Quyidagi ovozlardan birini sinab ko\'rishingiz yoki yangisini yuklab olishingiz mumkin:'
-                  : 'Matnni ovozda o\'qish uchun quyidagi ovoz modelini yuklab oling:'}
+                  ? "Quyidagi ovozlardan birini sinab ko'rishingiz yoki yangisini yuklab olishingiz mumkin:"
+                  : "Matnni ovozda o'qish uchun quyidagi ovoz modelini yuklab oling:"}
               </Text>
 
               {TTS_ENGINES.map(item => {
@@ -690,9 +780,21 @@ export const VoiceStudioScreen: React.FC = observer(() => {
                   <View key={item.id} style={styles.modelItemCard}>
                     <View style={styles.modelItemHeader}>
                       <Text style={styles.modelItemTitle}>{item.name}</Text>
-                      <View style={[styles.modelItemBadge, isReady && styles.modelItemBadgeActive]}>
-                        <Text style={[styles.modelItemBadgeText, isReady && styles.modelItemBadgeTextActive]}>
-                          {isReady ? 'O\'rnatilgan' : isDownloading ? 'Yuklanmoqda' : item.size}
+                      <View
+                        style={[
+                          styles.modelItemBadge,
+                          isReady && styles.modelItemBadgeActive,
+                        ]}>
+                        <Text
+                          style={[
+                            styles.modelItemBadgeText,
+                            isReady && styles.modelItemBadgeTextActive,
+                          ]}>
+                          {isReady
+                            ? "O'rnatilgan"
+                            : isDownloading
+                              ? 'Yuklanmoqda'
+                              : item.size}
                         </Text>
                       </View>
                     </View>
@@ -701,9 +803,16 @@ export const VoiceStudioScreen: React.FC = observer(() => {
                     {isDownloading && (
                       <View style={styles.modelItemProgressContainer}>
                         <View style={styles.modelItemProgressBar}>
-                          <View style={[styles.modelItemProgressFill, {width: `${Math.round(progress * 100)}%`}]} />
+                          <View
+                            style={[
+                              styles.modelItemProgressFill,
+                              {width: `${Math.round(progress * 100)}%`},
+                            ]}
+                          />
                         </View>
-                        <Text style={styles.modelItemProgressText}>{Math.round(progress * 100)}%</Text>
+                        <Text style={styles.modelItemProgressText}>
+                          {Math.round(progress * 100)}%
+                        </Text>
                       </View>
                     )}
 
@@ -717,15 +826,28 @@ export const VoiceStudioScreen: React.FC = observer(() => {
                             // the installed neural engine is used, not the
                             // system/platform TTS fallback.
                             if (!isSystem) {
-                              await ttsStore.selectEngineVoice(item.id as NeuralEngineId);
+                              await ttsStore.selectEngineVoice(
+                                item.id as NeuralEngineId,
+                              );
                             }
-                            ttsStore.play(`test-preview-${item.id}`, 'Salom! Men sizning PocketPal ovozli yordamchingizman.');
+                            ttsStore.play(
+                              `test-preview-${item.id}`,
+                              'Salom! Men sizning PocketPal ovozli yordamchingizman.',
+                            );
                           }}>
-                          <Text style={styles.modelItemBtnText}>▶ Ovozni sinash</Text>
+                          <Text style={styles.modelItemBtnText}>
+                            ▶ Ovozni sinash
+                          </Text>
                         </TouchableOpacity>
                       ) : isDownloading ? (
-                        <View style={[styles.modelItemBtn, styles.modelItemBtnOutline]}>
-                          <Text style={styles.modelItemBtnTextOutline}>Yuklanmoqda...</Text>
+                        <View
+                          style={[
+                            styles.modelItemBtn,
+                            styles.modelItemBtnOutline,
+                          ]}>
+                          <Text style={styles.modelItemBtnTextOutline}>
+                            Yuklanmoqda...
+                          </Text>
                         </View>
                       ) : (
                         <TouchableOpacity
@@ -736,7 +858,9 @@ export const VoiceStudioScreen: React.FC = observer(() => {
                               await item.onDownload();
                             }
                           }}>
-                          <Text style={styles.modelItemBtnText}>📥 Yuklab olish ({item.size})</Text>
+                          <Text style={styles.modelItemBtnText}>
+                            📥 Yuklab olish ({item.size})
+                          </Text>
                         </TouchableOpacity>
                       )}
                     </View>
@@ -748,7 +872,9 @@ export const VoiceStudioScreen: React.FC = observer(() => {
             {/* Speaker / Voice selector */}
             {engineVoices.length > 0 && (
               <View style={styles.recommendedSection}>
-                <Text style={styles.recommendedTitle}>🎤 Diapazon (Speaker) tanlash</Text>
+                <Text style={styles.recommendedTitle}>
+                  🎤 Diapazon (Speaker) tanlash
+                </Text>
                 <ScrollView
                   horizontal
                   showsHorizontalScrollIndicator={false}
@@ -759,11 +885,23 @@ export const VoiceStudioScreen: React.FC = observer(() => {
                     return (
                       <TouchableOpacity
                         key={v.id}
-                        style={[styles.voiceChip, isActive && styles.voiceChipActive]}
+                        style={[
+                          styles.voiceChip,
+                          isActive && styles.voiceChipActive,
+                        ]}
                         onPress={() => ttsStore.setCurrentVoice(v)}
                         activeOpacity={0.75}>
-                        <Text style={[styles.voiceChipText, isActive && styles.voiceChipTextActive]}>
-                          {v.gender === 'f' ? '♀' : v.gender === 'm' ? '♂' : '◉'} {v.name}
+                        <Text
+                          style={[
+                            styles.voiceChipText,
+                            isActive && styles.voiceChipTextActive,
+                          ]}>
+                          {v.gender === 'f'
+                            ? '♀'
+                            : v.gender === 'm'
+                              ? '♂'
+                              : '◉'}{' '}
+                          {v.name}
                         </Text>
                       </TouchableOpacity>
                     );
@@ -791,9 +929,16 @@ export const VoiceStudioScreen: React.FC = observer(() => {
                 {[0.5, 0.75, 1.0, 1.25, 1.5].map(s => (
                   <TouchableOpacity
                     key={s}
-                    style={[styles.speedBtn, speed === s && styles.speedBtnActive]}
+                    style={[
+                      styles.speedBtn,
+                      speed === s && styles.speedBtnActive,
+                    ]}
                     onPress={() => setSpeed(s)}>
-                    <Text style={[styles.speedBtnText, speed === s && styles.speedBtnTextActive]}>
+                    <Text
+                      style={[
+                        styles.speedBtnText,
+                        speed === s && styles.speedBtnTextActive,
+                      ]}>
                       {s}x
                     </Text>
                   </TouchableOpacity>
@@ -808,8 +953,8 @@ export const VoiceStudioScreen: React.FC = observer(() => {
                 isPlaying
                   ? styles.ttsActionBtnStop
                   : isPreparingAudio
-                  ? styles.ttsActionBtnPreparing
-                  : styles.ttsActionBtnPlay,
+                    ? styles.ttsActionBtnPreparing
+                    : styles.ttsActionBtnPlay,
                 (!isTTSReady || !ttsText.trim()) && styles.ttsActionBtnDisabled,
               ]}
               onPress={handlePlayTts}
@@ -826,10 +971,10 @@ export const VoiceStudioScreen: React.FC = observer(() => {
                 {isPreparingAudio
                   ? 'Tayyorlanmoqda...'
                   : isPlaying
-                  ? "To'xtatish"
-                  : isTTSReady
-                  ? 'Eshittirish'
-                  : 'TTS yuklanmagan'}
+                    ? "To'xtatish"
+                    : isTTSReady
+                      ? 'Eshittirish'
+                      : 'TTS yuklanmagan'}
               </Text>
             </TouchableOpacity>
 
@@ -850,7 +995,9 @@ export const VoiceStudioScreen: React.FC = observer(() => {
                 <DownloadIcon stroke="#FFFFFF" width={20} height={20} />
               )}
               <Text style={styles.ttsActionBtnText}>
-                {isExporting ? 'Sintez qilinmoqda...' : 'Audio yuklab olish (WAV)'}
+                {isExporting
+                  ? 'Sintez qilinmoqda...'
+                  : 'Audio yuklab olish (WAV)'}
               </Text>
             </TouchableOpacity>
 
@@ -898,7 +1045,9 @@ export const VoiceStudioScreen: React.FC = observer(() => {
                 <Text style={styles.cloneMicText}>
                   {isCloneRecording
                     ? `Yozilmoqda... ${formatTimer(cloneSeconds)}`
-                    : (hasClonedVoice ? 'Qayta yozish' : 'Yozishni boshlash')}
+                    : hasClonedVoice
+                      ? 'Qayta yozish'
+                      : 'Yozishni boshlash'}
                 </Text>
               </TouchableOpacity>
 
@@ -922,7 +1071,9 @@ export const VoiceStudioScreen: React.FC = observer(() => {
                 <View style={styles.savedVoiceCard}>
                   <View style={styles.savedVoiceInfo}>
                     <Text style={styles.savedVoiceName}>Mening ovozim</Text>
-                    <Text style={styles.savedVoiceMeta}>~15 soniya · az-Latn</Text>
+                    <Text style={styles.savedVoiceMeta}>
+                      ~15 soniya · az-Latn
+                    </Text>
                   </View>
                   <TouchableOpacity
                     onPress={() => {

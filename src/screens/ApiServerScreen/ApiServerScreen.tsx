@@ -53,7 +53,7 @@ export const ApiServerScreen: React.FC = observer(() => {
     if (!apiServerStore.deployedModelId && downloadedModels.length > 0) {
       apiServerStore.setDeployedModel(downloadedModels[0]!);
     }
-  }, [downloadedModels.length]);
+  }, [downloadedModels.length]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const handleCopy = (label: string, value: string) => {
     Clipboard.setString(value);
@@ -87,7 +87,7 @@ export const ApiServerScreen: React.FC = observer(() => {
           ],
         );
       } else {
-        Alert.alert('Xatolik', res.message || 'Serverni yoqib bo\'lmadi.');
+        Alert.alert('Xatolik', res.message || "Serverni yoqib bo'lmadi.");
       }
     }
   };
@@ -116,7 +116,9 @@ export const ApiServerScreen: React.FC = observer(() => {
       );
       const data = await resp.json();
       if (!resp.ok) {
-        setTestReply(`Xato (${resp.status}): ${data?.error?.message || 'Noma\'lum xato'}`);
+        setTestReply(
+          `Xato (${resp.status}): ${data?.error?.message || "Noma'lum xato"}`,
+        );
       } else {
         const txt = data?.choices?.[0]?.message?.content ?? '';
         const ms = Date.now() - t0;
@@ -148,14 +150,14 @@ res = client.chat.completions.create(
 )
 print(res.choices[0].message.content)`
       : codeLang === 'curl'
-      ? `curl ${baseUrl}/chat/completions \\
+        ? `curl ${baseUrl}/chat/completions \\
   -H "Content-Type: application/json" \\
   -H "Authorization: Bearer ${apiKey}" \\
   -d '{
     "model": "${modelName}",
     "messages": [{"role": "user", "content": "Salom!"}]
   }'`
-      : `const res = await fetch("${baseUrl}/chat/completions", {
+        : `const res = await fetch("${baseUrl}/chat/completions", {
   method: "POST",
   headers: {
     "Content-Type": "application/json",
@@ -218,7 +220,7 @@ console.log(data.choices[0].message.content);`;
               <Text style={styles.cardTitle}>
                 {apiServerStore.isInternetConnected
                   ? `🌐 Internet yoniq (${apiServerStore.networkType.toUpperCase()})`
-                  : '⚠️ Internet o\'chirilgan'}
+                  : "⚠️ Internet o'chirilgan"}
               </Text>
               <Text style={styles.cardSub}>
                 {apiServerStore.isInternetConnected
@@ -234,9 +236,7 @@ console.log(data.choices[0].message.content);`;
                   : apiServerStore.openNetworkSettings()
               }>
               <Text style={styles.secondaryBtnText}>
-                {apiServerStore.isInternetConnected
-                  ? 'Yangilash'
-                  : 'Yoqish'}
+                {apiServerStore.isInternetConnected ? 'Yangilash' : 'Yoqish'}
               </Text>
             </TouchableOpacity>
           </View>
@@ -244,7 +244,9 @@ console.log(data.choices[0].message.content);`;
 
         {/* Model selector card */}
         <View style={styles.card}>
-          <Text style={styles.cardTitle}>1. Yuklab olingan modelni tanlang</Text>
+          <Text style={styles.cardTitle}>
+            1. Yuklab olingan modelni tanlang
+          </Text>
           {downloadedModels.length === 0 ? (
             <View style={{gap: 8}}>
               <Text style={styles.cardSub}>
@@ -273,10 +275,16 @@ console.log(data.choices[0].message.content);`;
                     <View style={{flex: 1}}>
                       <Text style={styles.modelName}>{m.name}</Text>
                       <Text style={styles.modelMeta}>
-                        {formatSize(m.size)} · {m.params ? `${m.params}B` : 'Local GGUF'}
+                        {formatSize(m.size)} ·{' '}
+                        {m.params ? `${m.params}B` : 'Local GGUF'}
                       </Text>
                     </View>
-                    <Text style={{color: selected ? theme.colors.primary : theme.colors.onSurfaceVariant}}>
+                    <Text
+                      style={{
+                        color: selected
+                          ? theme.colors.primary
+                          : theme.colors.onSurfaceVariant,
+                      }}>
                       {selected ? '✓ Tanlangan' : 'Tanlash'}
                     </Text>
                   </TouchableOpacity>
@@ -288,7 +296,9 @@ console.log(data.choices[0].message.content);`;
           {downloadedModels.length > 0 && (
             <View style={{gap: 10, marginTop: 4}}>
               <View>
-                <Text style={styles.inputLabel}>API Model nomi (kodda chaqiriladigan nom)</Text>
+                <Text style={styles.inputLabel}>
+                  API Model nomi (kodda chaqiriladigan nom)
+                </Text>
                 <TextInput
                   style={styles.input}
                   value={apiServerStore.modelAlias}
@@ -320,7 +330,9 @@ console.log(data.choices[0].message.content);`;
               (downloadedModels.length === 0 || apiServerStore.isStarting) &&
                 styles.primaryBtnDisabled,
             ]}
-            disabled={downloadedModels.length === 0 || apiServerStore.isStarting}
+            disabled={
+              downloadedModels.length === 0 || apiServerStore.isStarting
+            }
             onPress={handleDeployToggle}>
             {apiServerStore.isStarting ? (
               <ActivityIndicator size="small" color="#fff" />
@@ -329,8 +341,8 @@ console.log(data.choices[0].message.content);`;
               {apiServerStore.isStarting
                 ? 'Ishga tushirilmoqda...'
                 : apiServerStore.isRunning
-                ? '⏹ API Serverni to\'xtatish'
-                : '🚀 Modelni Deploy qilish (Online)'}
+                  ? "⏹ API Serverni to'xtatish"
+                  : '🚀 Modelni Deploy qilish (Online)'}
             </Text>
           </TouchableOpacity>
         </View>
@@ -343,38 +355,49 @@ console.log(data.choices[0].message.content);`;
                 {apiServerStore.isLoadingModel
                   ? '⏳ Storagedan RAMga yuklanmoqda...'
                   : apiServerStore.isModelInRam
-                  ? '🟢 RAMda faol'
-                  : '🟡 Kutish rejimi (RAM bo\'shatilgan)'}
+                    ? '🟢 RAMda faol'
+                    : "🟡 Kutish rejimi (RAM bo'shatilgan)"}
               </Text>
               <TouchableOpacity
                 style={styles.secondaryBtn}
-                disabled={apiServerStore.isLoadingModel || apiServerStore.activeRequests > 0}
+                disabled={
+                  apiServerStore.isLoadingModel ||
+                  apiServerStore.activeRequests > 0
+                }
                 onPress={() =>
                   apiServerStore.isModelInRam
                     ? apiServerStore.unloadFromRamManually()
                     : apiServerStore.loadIntoRamManually()
                 }>
                 <Text style={styles.secondaryBtnText}>
-                  {apiServerStore.isModelInRam ? 'RAMdan bo\'shatish' : 'RAMga yuklash'}
+                  {apiServerStore.isModelInRam
+                    ? "RAMdan bo'shatish"
+                    : 'RAMga yuklash'}
                 </Text>
               </TouchableOpacity>
             </View>
             <Text style={styles.cardSub}>
               {apiServerStore.isModelInRam
                 ? `Telefon qizimasligi uchun 10 daqiqa so'rov kelmasa model avtomatik RAMdan bo'shatiladi. Qolgan vaqt: ${formatCountdown(apiServerStore.secondsUntilUnload)}`
-                : 'Model hozir RAMda joy egallamayapti. Tashqaridan API so\'rov kelishi bilan storagedan darhol RAMga yuklanib javob beradi.'}
+                : "Model hozir RAMda joy egallamayapti. Tashqaridan API so'rov kelishi bilan storagedan darhol RAMga yuklanib javob beradi."}
             </Text>
             <View style={styles.statRow}>
               <View style={styles.statBox}>
-                <Text style={styles.statValue}>{apiServerStore.totalRequests}</Text>
+                <Text style={styles.statValue}>
+                  {apiServerStore.totalRequests}
+                </Text>
                 <Text style={styles.statLabel}>Jami so'rovlar</Text>
               </View>
               <View style={styles.statBox}>
-                <Text style={styles.statValue}>{apiServerStore.activeRequests}</Text>
+                <Text style={styles.statValue}>
+                  {apiServerStore.activeRequests}
+                </Text>
                 <Text style={styles.statLabel}>Faol so'rov</Text>
               </View>
               <View style={styles.statBox}>
-                <Text style={styles.statValue}>{apiServerStore.totalTokensGenerated}</Text>
+                <Text style={styles.statValue}>
+                  {apiServerStore.totalTokensGenerated}
+                </Text>
                 <Text style={styles.statLabel}>Tokenlar</Text>
               </View>
             </View>
@@ -438,7 +461,9 @@ console.log(data.choices[0].message.content);`;
                 disabled={isTesting}
                 onPress={handleTestApi}>
                 <Text style={styles.secondaryBtnText}>
-                  {isTesting ? '⏳ So\'rov yuborilmoqda...' : '⚡ API ni sinash (Real HTTP Test)'}
+                  {isTesting
+                    ? "⏳ So'rov yuborilmoqda..."
+                    : '⚡ API ni sinash (Real HTTP Test)'}
                 </Text>
               </TouchableOpacity>
               {testReply && (
@@ -464,14 +489,21 @@ console.log(data.choices[0].message.content);`;
             {(['python', 'curl', 'node'] as const).map(lang => (
               <TouchableOpacity
                 key={lang}
-                style={[styles.tabChip, codeLang === lang && styles.tabChipActive]}
+                style={[
+                  styles.tabChip,
+                  codeLang === lang && styles.tabChipActive,
+                ]}
                 onPress={() => setCodeLang(lang)}>
                 <Text
                   style={[
                     styles.tabChipText,
                     codeLang === lang && styles.tabChipTextActive,
                   ]}>
-                  {lang === 'python' ? 'Python' : lang === 'curl' ? 'cURL' : 'Node.js'}
+                  {lang === 'python'
+                    ? 'Python'
+                    : lang === 'curl'
+                      ? 'cURL'
+                      : 'Node.js'}
                 </Text>
               </TouchableOpacity>
             ))}
@@ -485,9 +517,13 @@ console.log(data.choices[0].message.content);`;
 
         {/* Optional Outbound Relay */}
         <View style={styles.card}>
-          <Text style={styles.cardTitle}>4. Tashqi server Relay (Ixtiyoriy)</Text>
+          <Text style={styles.cardTitle}>
+            4. Tashqi server Relay (Ixtiyoriy)
+          </Text>
           <Text style={styles.cardSub}>
-            Agar tashqi serveringiz boshqa tarmoqda (masalan VPS/Cloud) bo'lsa va telefoningiz mobil internetda bo'lsa, WebSocket relay manzilini kiriting:
+            Agar tashqi serveringiz boshqa tarmoqda (masalan VPS/Cloud) bo'lsa
+            va telefoningiz mobil internetda bo'lsa, WebSocket relay manzilini
+            kiriting:
           </Text>
           <TextInput
             style={styles.input}
@@ -500,7 +536,8 @@ console.log(data.choices[0].message.content);`;
           />
           {apiServerStore.relayUrl ? (
             <Text style={styles.cardSub}>
-              Relay holati: {apiServerStore.relayConnected ? '🟢 Ulangan' : '⚪ Ulanmagan'}
+              Relay holati:{' '}
+              {apiServerStore.relayConnected ? '🟢 Ulangan' : '⚪ Ulanmagan'}
             </Text>
           ) : null}
         </View>
@@ -523,11 +560,14 @@ console.log(data.choices[0].message.content);`;
                     {log.method} {log.path} → {log.status}
                   </Text>
                   <Text style={styles.logMeta}>
-                    {new Date(log.timestamp).toLocaleTimeString()} · {log.latencyMs}ms
+                    {new Date(log.timestamp).toLocaleTimeString()} ·{' '}
+                    {log.latencyMs}ms
                     {log.tokens ? ` · ${log.tokens} tok` : ''}
                   </Text>
                 </View>
-                {log.note ? <Text style={styles.logMeta}>{log.note}</Text> : null}
+                {log.note ? (
+                  <Text style={styles.logMeta}>{log.note}</Text>
+                ) : null}
               </View>
             ))}
           </View>

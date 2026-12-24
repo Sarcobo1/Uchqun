@@ -35,7 +35,7 @@ import {isPlusUnlocked, openPlus} from '../../../services/plus/gate';
 import {isMnnModel} from '../../../services/mnn';
 import {isMlxModel} from '../../../services/mlx';
 
-import {uiStore, modelStore, serverStore, purchaseStore} from '../../../store';
+import {uiStore, modelStore, serverStore} from '../../../store';
 import {t} from '../../../locales';
 
 import {

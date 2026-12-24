@@ -41,10 +41,12 @@ const isModelFile = (filename: string): boolean => {
  * @returns Filtered array containing only valid model files
  */
 export function filterValidModelFiles(siblings: any[]): any[] {
-  return siblings?.filter(sibling => {
-    const filename = sibling.rfilename || '';
-    return isModelFile(filename);
-  }) || [];
+  return (
+    siblings?.filter(sibling => {
+      const filename = sibling.rfilename || '';
+      return isModelFile(filename);
+    }) || []
+  );
 }
 
 // Backwards-compatible alias kept for existing callers/tests.

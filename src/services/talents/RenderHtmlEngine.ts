@@ -1,4 +1,9 @@
-import {TalentEngine, TalentResult, ToolDefinition, SystemPromptContext} from './types';
+import {
+  TalentEngine,
+  TalentResult,
+  ToolDefinition,
+  SystemPromptContext,
+} from './types';
 
 /**
  * Engine for the `render_html` talent.

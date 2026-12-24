@@ -73,7 +73,7 @@ import {LLAMARN_ERROR_PATTERNS} from '../utils/llamaRnErrors';
 const WEB_SEARCH_CAPABILITY_REMINDER =
   'TOOL USE RULES (follow strictly):\n' +
   '1. DO NOT call web_search for: greetings, casual chat, coding, math, creative writing, website/HTML building, or any topic you already know.\n' +
-  '2. ONLY call web_search when the user EXPLICITLY asks to search, OR the question is about CURRENT/LIVE data (today\'s news, live prices, real-time weather, recent sports results) that changes daily and you cannot answer from training.\n' +
+  "2. ONLY call web_search when the user EXPLICITLY asks to search, OR the question is about CURRENT/LIVE data (today's news, live prices, real-time weather, recent sports results) that changes daily and you cannot answer from training.\n" +
   '3. For building websites/pages/UI: write HTML+CSS+JS directly and call render_html immediately. NEVER search for this.\n' +
   '4. If you do search: read only 1 page at a time with read_url. Stop after getting the answer.';
 import {projectionGapCopy} from '../utils/multimodalHelpers';
@@ -525,8 +525,7 @@ const prepareCompletion = async ({
     !isMnnActive &&
     (chatMode === 'thinking' ||
       chatMode === 'code' ||
-      (chatMode !== 'fast' &&
-        cleanCompletionParams.enable_thinking !== false));
+      (chatMode !== 'fast' && cleanCompletionParams.enable_thinking !== false));
 
   if (!shouldThink || spoken) {
     cleanCompletionParams.enable_thinking = false;

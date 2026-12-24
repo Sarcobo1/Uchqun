@@ -179,207 +179,204 @@ export const HtmlPreviewBubble: React.FC<HtmlPreviewBubbleProps> = ({
 
   return (
     <ErrorBoundary>
-    <View testID="html-preview-bubble">
-      <View style={styles.container}>
-        <View style={styles.header}>
-          <Text style={styles.headerTitle} numberOfLines={1}>
-            {displayTitle}
-          </Text>
-          <TouchableOpacity
-            onPress={() => setShowCode(s => !s)}
-            accessibilityRole="button"
-            accessibilityLabel={
-              showCode
-                ? previewL10n.showPreview
-                : previewL10n.showCode
-            }
-            testID="html-preview-toggle-code"
-            hitSlop={8}
-            style={styles.headerButton}>
-            {showCode ? (
-              <BrowserIcon
+      <View testID="html-preview-bubble">
+        <View style={styles.container}>
+          <View style={styles.header}>
+            <Text style={styles.headerTitle} numberOfLines={1}>
+              {displayTitle}
+            </Text>
+            <TouchableOpacity
+              onPress={() => setShowCode(s => !s)}
+              accessibilityRole="button"
+              accessibilityLabel={
+                showCode ? previewL10n.showPreview : previewL10n.showCode
+              }
+              testID="html-preview-toggle-code"
+              hitSlop={8}
+              style={styles.headerButton}>
+              {showCode ? (
+                <BrowserIcon
+                  stroke={theme.colors.onSurfaceVariant}
+                  width={18}
+                  height={18}
+                />
+              ) : (
+                <CodeIcon
+                  stroke={theme.colors.onSurfaceVariant}
+                  width={18}
+                  height={18}
+                />
+              )}
+            </TouchableOpacity>
+            <TouchableOpacity
+              onPress={copyHtml}
+              accessibilityRole="button"
+              accessibilityLabel={previewL10n.copyHtml}
+              testID="html-preview-copy"
+              hitSlop={8}
+              style={styles.headerButton}>
+              <CopyIcon
                 stroke={theme.colors.onSurfaceVariant}
                 width={18}
                 height={18}
               />
-            ) : (
-              <CodeIcon
+            </TouchableOpacity>
+            <TouchableOpacity
+              onPress={() => setFullscreen(true)}
+              accessibilityRole="button"
+              accessibilityLabel={(
+                previewL10n.openFullscreen || 'Open fullscreen: {{title}}'
+              ).replace('{{title}}', displayTitle)}
+              testID="html-preview-bubble-collapsed"
+              hitSlop={8}
+              style={styles.headerButton}>
+              <ExpandIcon
                 stroke={theme.colors.onSurfaceVariant}
                 width={18}
                 height={18}
               />
-            )}
-          </TouchableOpacity>
-          <TouchableOpacity
-            onPress={copyHtml}
-            accessibilityRole="button"
-            accessibilityLabel={previewL10n.copyHtml}
-            testID="html-preview-copy"
-            hitSlop={8}
-            style={styles.headerButton}>
-            <CopyIcon
-              stroke={theme.colors.onSurfaceVariant}
-              width={18}
-              height={18}
+            </TouchableOpacity>
+          </View>
+          {showCode ? (
+            <ScrollView
+              style={[styles.collapsedWebView, styles.codeSurface]}
+              testID="html-preview-code">
+              <CodeHighlighter
+                hljsStyle={atomOneDark}
+                language="html"
+                textStyle={styles.codeText}
+                scrollViewProps={{
+                  style: styles.codeInnerScroll,
+                  contentContainerStyle: styles.codeContent,
+                }}
+                customStyle={codeHighlighterPreOverride}>
+                {html}
+              </CodeHighlighter>
+            </ScrollView>
+          ) : (
+            <WebView
+              source={{html: wrappedHtml, baseUrl: 'about:blank'}}
+              // JS off in the in-row preview — see file-level doc. Layout +
+              // CSS still render; interactive content waits for fullscreen.
+              javaScriptEnabled={false}
+              originWhitelist={['about:blank']}
+              onShouldStartLoadWithRequest={req => req.url === 'about:blank'}
+              scrollEnabled={true}
+              style={styles.collapsedWebView}
+              testID="html-preview-webview"
             />
-          </TouchableOpacity>
-          <TouchableOpacity
-            onPress={() => setFullscreen(true)}
-            accessibilityRole="button"
-            accessibilityLabel={(previewL10n.openFullscreen || 'Open fullscreen: {{title}}').replace(
-              '{{title}}',
-              displayTitle,
-            )}
-            testID="html-preview-bubble-collapsed"
-            hitSlop={8}
-            style={styles.headerButton}>
-            <ExpandIcon
-              stroke={theme.colors.onSurfaceVariant}
-              width={18}
-              height={18}
-            />
-          </TouchableOpacity>
+          )}
         </View>
-        {showCode ? (
-          <ScrollView
-            style={[styles.collapsedWebView, styles.codeSurface]}
-            testID="html-preview-code">
-            <CodeHighlighter
-              hljsStyle={atomOneDark}
-              language="html"
-              textStyle={styles.codeText}
-              scrollViewProps={{
-                style: styles.codeInnerScroll,
-                contentContainerStyle: styles.codeContent,
-              }}
-              customStyle={codeHighlighterPreOverride}>
-              {html}
-            </CodeHighlighter>
-          </ScrollView>
-        ) : (
-          <WebView
-            source={{html: wrappedHtml, baseUrl: 'about:blank'}}
-            // JS off in the in-row preview — see file-level doc. Layout +
-            // CSS still render; interactive content waits for fullscreen.
-            javaScriptEnabled={false}
-            originWhitelist={['about:blank']}
-            onShouldStartLoadWithRequest={req => req.url === 'about:blank'}
-            scrollEnabled={true}
-            style={styles.collapsedWebView}
-            testID="html-preview-webview"
-          />
-        )}
-      </View>
 
-      <Modal
-        visible={fullscreen}
-        animationType="slide"
-        onRequestClose={() => setFullscreen(false)}
-        // iOS Modal's default is portrait-only, which would lock the
-        // fullscreen view to portrait even when the parent app is
-        // already rotated. Mirror Info.plist (Portrait + Landscape on
-        // iPhone, plus portrait-upside-down on iPad).
-        supportedOrientations={[
-          'portrait',
-          'portrait-upside-down',
-          'landscape',
-        ]}
-        testID="html-preview-modal">
-        {/* Re-provide SafeAreaProvider: Modal renders in a separate view
+        <Modal
+          visible={fullscreen}
+          animationType="slide"
+          onRequestClose={() => setFullscreen(false)}
+          // iOS Modal's default is portrait-only, which would lock the
+          // fullscreen view to portrait even when the parent app is
+          // already rotated. Mirror Info.plist (Portrait + Landscape on
+          // iPhone, plus portrait-upside-down on iPad).
+          supportedOrientations={[
+            'portrait',
+            'portrait-upside-down',
+            'landscape',
+          ]}
+          testID="html-preview-modal">
+          {/* Re-provide SafeAreaProvider: Modal renders in a separate view
             hierarchy on iOS and does not inherit insets from the app-level
             provider, so the top safe area would otherwise collapse to 0 and
             hide the Close button behind the notch/status bar. */}
-        <SafeAreaProvider>
-          <SafeAreaView
-            style={styles.modalRoot}
-            edges={['top', 'bottom', 'left', 'right']}>
-            <View style={styles.modalHeader}>
-              <Text style={styles.modalTitle} numberOfLines={1}>
-                {displayTitle}
-              </Text>
-              <TouchableOpacity
-                onPress={() => setShowCode(s => !s)}
-                accessibilityRole="button"
-                accessibilityLabel={
-                  showCode
-                    ? previewL10n.showPreview
-                    : previewL10n.showCode
-                }
-                testID="html-preview-modal-toggle-code"
-                hitSlop={8}
-                style={styles.modalHeaderButton}>
-                {showCode ? (
-                  <BrowserIcon
+          <SafeAreaProvider>
+            <SafeAreaView
+              style={styles.modalRoot}
+              edges={['top', 'bottom', 'left', 'right']}>
+              <View style={styles.modalHeader}>
+                <Text style={styles.modalTitle} numberOfLines={1}>
+                  {displayTitle}
+                </Text>
+                <TouchableOpacity
+                  onPress={() => setShowCode(s => !s)}
+                  accessibilityRole="button"
+                  accessibilityLabel={
+                    showCode ? previewL10n.showPreview : previewL10n.showCode
+                  }
+                  testID="html-preview-modal-toggle-code"
+                  hitSlop={8}
+                  style={styles.modalHeaderButton}>
+                  {showCode ? (
+                    <BrowserIcon
+                      stroke={theme.colors.onSurface}
+                      width={22}
+                      height={22}
+                    />
+                  ) : (
+                    <CodeIcon
+                      stroke={theme.colors.onSurface}
+                      width={22}
+                      height={22}
+                    />
+                  )}
+                </TouchableOpacity>
+                <TouchableOpacity
+                  onPress={copyHtml}
+                  accessibilityRole="button"
+                  accessibilityLabel={previewL10n.copyHtml}
+                  testID="html-preview-modal-copy"
+                  hitSlop={8}
+                  style={styles.modalHeaderButton}>
+                  <CopyIcon
                     stroke={theme.colors.onSurface}
                     width={22}
                     height={22}
                   />
-                ) : (
-                  <CodeIcon
+                </TouchableOpacity>
+                <TouchableOpacity
+                  onPress={() => setFullscreen(false)}
+                  accessibilityRole="button"
+                  accessibilityLabel={previewL10n.closePreview}
+                  testID="html-preview-modal-close"
+                  hitSlop={8}
+                  style={styles.modalHeaderButton}>
+                  <CloseIcon
                     stroke={theme.colors.onSurface}
                     width={22}
                     height={22}
                   />
-                )}
-              </TouchableOpacity>
-              <TouchableOpacity
-                onPress={copyHtml}
-                accessibilityRole="button"
-                accessibilityLabel={previewL10n.copyHtml}
-                testID="html-preview-modal-copy"
-                hitSlop={8}
-                style={styles.modalHeaderButton}>
-                <CopyIcon
-                  stroke={theme.colors.onSurface}
-                  width={22}
-                  height={22}
+                </TouchableOpacity>
+              </View>
+              {showCode ? (
+                <ScrollView
+                  style={[styles.modalWebView, styles.codeSurface]}
+                  testID="html-preview-modal-code">
+                  <CodeHighlighter
+                    hljsStyle={atomOneDark}
+                    language="html"
+                    textStyle={styles.codeText}
+                    scrollViewProps={{
+                      style: styles.codeInnerScroll,
+                      contentContainerStyle: styles.codeContent,
+                    }}
+                    customStyle={codeHighlighterPreOverride}>
+                    {html}
+                  </CodeHighlighter>
+                </ScrollView>
+              ) : (
+                <WebView
+                  source={{html: wrappedHtml, baseUrl: 'about:blank'}}
+                  javaScriptEnabled={true}
+                  originWhitelist={['about:blank']}
+                  onShouldStartLoadWithRequest={req =>
+                    req.url === 'about:blank'
+                  }
+                  scrollEnabled={true}
+                  style={styles.modalWebView}
+                  testID="html-preview-modal-webview"
                 />
-              </TouchableOpacity>
-              <TouchableOpacity
-                onPress={() => setFullscreen(false)}
-                accessibilityRole="button"
-                accessibilityLabel={previewL10n.closePreview}
-                testID="html-preview-modal-close"
-                hitSlop={8}
-                style={styles.modalHeaderButton}>
-                <CloseIcon
-                  stroke={theme.colors.onSurface}
-                  width={22}
-                  height={22}
-                />
-              </TouchableOpacity>
-            </View>
-            {showCode ? (
-              <ScrollView
-                style={[styles.modalWebView, styles.codeSurface]}
-                testID="html-preview-modal-code">
-                <CodeHighlighter
-                  hljsStyle={atomOneDark}
-                  language="html"
-                  textStyle={styles.codeText}
-                  scrollViewProps={{
-                    style: styles.codeInnerScroll,
-                    contentContainerStyle: styles.codeContent,
-                  }}
-                  customStyle={codeHighlighterPreOverride}>
-                  {html}
-                </CodeHighlighter>
-              </ScrollView>
-            ) : (
-              <WebView
-                source={{html: wrappedHtml, baseUrl: 'about:blank'}}
-                javaScriptEnabled={true}
-                originWhitelist={['about:blank']}
-                onShouldStartLoadWithRequest={req => req.url === 'about:blank'}
-                scrollEnabled={true}
-                style={styles.modalWebView}
-                testID="html-preview-modal-webview"
-              />
-            )}
-          </SafeAreaView>
-        </SafeAreaProvider>
-      </Modal>
-    </View>
+              )}
+            </SafeAreaView>
+          </SafeAreaProvider>
+        </Modal>
+      </View>
     </ErrorBoundary>
   );
 };

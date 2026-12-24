@@ -351,11 +351,7 @@ const SidebarPremiumCard: React.FC<{
         pressed && styles.premiumCardPressed,
       ]}>
       <View style={styles.premiumIconWrap}>
-        <SparkleFilledIcon
-          width={20}
-          height={20}
-          fill={theme.colors.primary}
-        />
+        <SparkleFilledIcon width={20} height={20} fill={theme.colors.primary} />
       </View>
       <View style={styles.premiumBody}>
         <View style={styles.premiumTitleRow}>

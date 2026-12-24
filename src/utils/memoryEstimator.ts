@@ -52,7 +52,7 @@ function calculateKVCacheMemory(
   // Calculate key and value cache separately (may have different quantization)
   const bytesPerK = getKVCacheTypeBytes(cache_type_k || 'f16');
   const bytesPerV = getKVCacheTypeBytes(cache_type_v || 'f16');
-  const bytesPerToken = (n_embd_head_k * bytesPerK) + (n_embd_head_v * bytesPerV);
+  const bytesPerToken = n_embd_head_k * bytesPerK + n_embd_head_v * bytesPerV;
 
   // LFM3 tri-hybrid architecture:
   // Total 24 layers: 13 short convolutions (0 KV cache), 5 SWA layers (window ~256), 6 global attention layers.
@@ -62,7 +62,7 @@ function calculateKVCacheMemory(
     const swaLayers = 5;
     const effectiveSwaCtx = Math.min(n_ctx, swaWindow);
 
-    const totalTokenLayers = (globalLayers * n_ctx) + (swaLayers * effectiveSwaCtx);
+    const totalTokenLayers = globalLayers * n_ctx + swaLayers * effectiveSwaCtx;
     return totalTokenLayers * n_head_kv * bytesPerToken;
   }
 

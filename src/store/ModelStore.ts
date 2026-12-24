@@ -21,7 +21,7 @@ import {
   OpenAICompletionEngine,
 } from '../api/completionEngines';
 
-import {uiStore, hfStore, purchaseStore} from '.';
+import {uiStore, hfStore} from '.';
 import {urls} from '../config';
 import {isPlusUnlocked, openPlus} from '../services/plus/gate';
 import {serverStore} from './ServerStore';
@@ -3933,7 +3933,10 @@ class ModelStore {
         }
       }
     } catch (error) {
-      if (error instanceof Error && error.message.startsWith('MNN model is missing')) {
+      if (
+        error instanceof Error &&
+        error.message.startsWith('MNN model is missing')
+      ) {
         throw error;
       }
       // If config cannot be read/parsed, let the native load attempt report it.
@@ -5055,10 +5058,7 @@ class ModelStore {
       counter += 1;
     }
     await RNFS.mkdir(destPath);
-    const totalSize = relevant.reduce(
-      (sum, file) => sum + (file.size || 0),
-      0,
-    );
+    const totalSize = relevant.reduce((sum, file) => sum + (file.size || 0), 0);
     const fileProgress: Record<string, number> = {};
     try {
       for (const file of relevant) {

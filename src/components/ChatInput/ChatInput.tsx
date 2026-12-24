@@ -165,7 +165,7 @@ export const ChatInput = observer(
     defaultImages,
     onDefaultImagesChange,
     showThinkingToggle: _showThinkingToggle,
-    isThinkingEnabled = false,
+    isThinkingEnabled: _isThinkingEnabled = false,
     onThinkingToggle,
     appendTranscript,
     onVoicePress,

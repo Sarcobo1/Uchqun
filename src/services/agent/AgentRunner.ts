@@ -144,10 +144,7 @@ async function executeOne(
   const fnName = call.function?.name ?? '';
   const callId = call.id;
 
-  if (
-    !fnName ||
-    !allowedTalentNames.includes(fnName)
-  ) {
+  if (!fnName || !allowedTalentNames.includes(fnName)) {
     const summary = fnName
       ? `Talent "${fnName}" is not enabled for this Pal`
       : NO_FUNCTION_NAME;

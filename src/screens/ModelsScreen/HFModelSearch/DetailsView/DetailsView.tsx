@@ -1,5 +1,5 @@
 import React, {useContext, useEffect, useState} from 'react';
-import {View, TouchableOpacity, ActivityIndicator, Platform} from 'react-native';
+import {View, TouchableOpacity, Platform} from 'react-native';
 
 import {Text, Chip, Tooltip} from 'react-native-paper';
 import {BottomSheetFlatList} from '@gorhom/bottom-sheet';
@@ -39,7 +39,9 @@ export const DetailsView = ({hfModel}: DetailsViewProps) => {
   const llmFiles = getLLMFiles(hfModel.siblings || []);
 
   const engineType: 'mnn' | 'mlx' | null = (() => {
-    const files = (hfModel.siblings || []).map(f => (f.rfilename || '').toLowerCase());
+    const files = (hfModel.siblings || []).map(f =>
+      (f.rfilename || '').toLowerCase(),
+    );
     if (files.some(f => f.endsWith('.mnn') || f.endsWith('.weight'))) {
       return Platform.OS === 'android' ? 'mnn' : null;
     }
@@ -221,7 +223,9 @@ export const DetailsView = ({hfModel}: DetailsViewProps) => {
               </Text>
             ) : (
               <Text style={{color: '#fff', fontWeight: 'bold'}}>
-                {engineType === 'mnn' ? 'Download as MNN model' : 'Download as MLX model'}
+                {engineType === 'mnn'
+                  ? 'Download as MNN model'
+                  : 'Download as MLX model'}
               </Text>
             )}
           </TouchableOpacity>

@@ -1,4 +1,4 @@
-import React, {useState, useEffect, useRef} from 'react';
+import React, {useState, useEffect} from 'react';
 import {
   View,
   ScrollView,
@@ -43,7 +43,8 @@ const PREBUILT_LESSONS: Lesson[] = [
     id: 'py-recursion',
     subject: 'Dasturlash',
     title: 'Python: Rekursiya asoslari',
-    subtitle: 'Funksiyaning oʻz-oʻzini chaqirishi, bazaviy holat va stek xotira',
+    subtitle:
+      'Funksiyaning oʻz-oʻzini chaqirishi, bazaviy holat va stek xotira',
     duration: '10 daqiqa',
     level: 'Boshlangʻich',
     steps: [
@@ -538,7 +539,9 @@ export const DarsScreen: React.FC = observer(() => {
 
   const [activeSubject, setActiveSubject] = useState('Barchasi');
   const [inLesson, setInLesson] = useState(false);
-  const [currentLesson, setCurrentLesson] = useState<Lesson>(PREBUILT_LESSONS[0]);
+  const [currentLesson, setCurrentLesson] = useState<Lesson>(
+    PREBUILT_LESSONS[0],
+  );
   const [currentStep, setCurrentStep] = useState(0);
   const [isPlaying, setIsPlaying] = useState(false);
   const [speed, setSpeed] = useState<'1.0x' | '1.5x' | '2.0x'>('1.0x');
@@ -684,7 +687,10 @@ export const DarsScreen: React.FC = observer(() => {
   const handleAskQuestion = () => {
     stopLessonAudio();
     const promptDraft = `[Dars: ${currentLesson.title}] Qadam: "${step.title}". Savolim: `;
-    chatSessionStore.restoreUnsentText(chatSessionStore.activeSessionId, promptDraft);
+    chatSessionStore.restoreUnsentText(
+      chatSessionStore.activeSessionId,
+      promptDraft,
+    );
     navigation.navigate(ROUTES.CHAT);
   };
 
@@ -715,7 +721,9 @@ export const DarsScreen: React.FC = observer(() => {
                 <Text style={styles.controlIconText}>←</Text>
               </TouchableOpacity>
               <View style={{flex: 1}}>
-                <Text style={styles.cardEyebrow}>{currentLesson.subject.toUpperCase()}</Text>
+                <Text style={styles.cardEyebrow}>
+                  {currentLesson.subject.toUpperCase()}
+                </Text>
                 <Text style={styles.screenTitle} numberOfLines={1}>
                   {currentLesson.title}
                 </Text>
@@ -725,7 +733,8 @@ export const DarsScreen: React.FC = observer(() => {
             {/* Qadam progressi */}
             <View style={styles.cardHeader}>
               <Text style={styles.cardEyebrow}>
-                Qadam {currentStep + 1} / {currentLesson.steps.length}: {step.title}
+                Qadam {currentStep + 1} / {currentLesson.steps.length}:{' '}
+                {step.title}
               </Text>
               <Text style={styles.cardMeta}>{speed}</Text>
             </View>
@@ -775,7 +784,10 @@ export const DarsScreen: React.FC = observer(() => {
                     onPress={handleRunCode}
                     disabled={isRunningCode}>
                     {isRunningCode ? (
-                      <ActivityIndicator size={12} color={theme.colors.primary} />
+                      <ActivityIndicator
+                        size={12}
+                        color={theme.colors.primary}
+                      />
                     ) : (
                       <Text style={styles.runButtonText}>
                         {codeVerified ? '✓ Tekshirildi' : '▶ Bajarish'}
@@ -783,8 +795,11 @@ export const DarsScreen: React.FC = observer(() => {
                     )}
                   </TouchableOpacity>
                 </View>
-                <Text style={[styles.codeSnippet, {color: theme.colors.primary}]}>
-                  {codeVerified || !stepVerification ? step.output : 'Kodni ishga tushirish uchun "▶ Bajarish" tugmasini bosing'}
+                <Text
+                  style={[styles.codeSnippet, {color: theme.colors.primary}]}>
+                  {codeVerified || !stepVerification
+                    ? step.output
+                    : 'Kodni ishga tushirish uchun "▶ Bajarish" tugmasini bosing'}
                 </Text>
               </View>
             </View>
@@ -798,9 +813,13 @@ export const DarsScreen: React.FC = observer(() => {
                   label="Uchqun"
                 />
                 <View style={{flex: 1}}>
-                  <Text style={styles.explanationTitle}>Uchqun tushuntiryapti</Text>
+                  <Text style={styles.explanationTitle}>
+                    Uchqun tushuntiryapti
+                  </Text>
                   <Text style={styles.cardEyebrow}>
-                    {isPlaying ? '🔊 Ovozli tushuntirish ketyapti...' : 'Ovozli dars tayyor'}
+                    {isPlaying
+                      ? '🔊 Ovozli tushuntirish ketyapti...'
+                      : 'Ovozli dars tayyor'}
                   </Text>
                 </View>
                 {isPlaying && (
@@ -881,7 +900,9 @@ export const DarsScreen: React.FC = observer(() => {
               onPress={handleAskQuestion}
               accessibilityLabel="Savol bering"
               testID="dars-ask-question">
-              <Text style={styles.buttonText}>💬 Ushbu qadam boʻyicha savol bering</Text>
+              <Text style={styles.buttonText}>
+                💬 Ushbu qadam boʻyicha savol bering
+              </Text>
             </TouchableOpacity>
           </>
         ) : (
@@ -905,17 +926,22 @@ export const DarsScreen: React.FC = observer(() => {
               <LimiGhost size={32} state="default" label="Uchqun Dars" />
               <View>
                 <Text style={styles.screenTitle}>Uchqun Dars</Text>
-                <Text style={styles.cardEyebrow}>Interaktiv va ovozli taʼlim</Text>
+                <Text style={styles.cardEyebrow}>
+                  Interaktiv va ovozli taʼlim
+                </Text>
               </View>
             </View>
 
             {/* O'z darsingizni yarating (Custom Lesson Creator Card) */}
             <View style={styles.customTopicCard} testID="dars-custom-creator">
               <View style={styles.customTopicHeader}>
-                <Text style={styles.customTopicTitle}>✨ Oʻz darsingizni yarating</Text>
+                <Text style={styles.customTopicTitle}>
+                  ✨ Oʻz darsingizni yarating
+                </Text>
               </View>
               <Text style={styles.customTopicSubtitle}>
-                Istalgan mavzuni yozing — Uchqun sizga interaktiv kod, vizual doska va ovozli dars tayyorlab beradi.
+                Istalgan mavzuni yozing — Uchqun sizga interaktiv kod, vizual
+                doska va ovozli dars tayyorlab beradi.
               </Text>
 
               <TextInput
@@ -961,7 +987,8 @@ export const DarsScreen: React.FC = observer(() => {
                 <View style={styles.generatingBanner}>
                   <ActivityIndicator size={16} color={theme.colors.primary} />
                   <Text style={styles.generatingText}>
-                    🤖 Sunʼiy intellekt "{customTopicInput || 'mavzu'}" boʻyicha amaliy dars tayyorlamoqda...
+                    🤖 Sunʼiy intellekt "{customTopicInput || 'mavzu'}" boʻyicha
+                    amaliy dars tayyorlamoqda...
                   </Text>
                 </View>
               )}
@@ -994,12 +1021,18 @@ export const DarsScreen: React.FC = observer(() => {
 
             {/* Darslar ro'yxati */}
             {filteredLessons.map(lesson => (
-              <View key={lesson.id} style={styles.card} testID={`lesson-card-${lesson.id}`}>
+              <View
+                key={lesson.id}
+                style={styles.card}
+                testID={`lesson-card-${lesson.id}`}>
                 <View style={styles.cardHeader}>
                   <Text style={styles.cardEyebrow}>
-                    {lesson.subject.toUpperCase()} · {lesson.duration} · {lesson.level}
+                    {lesson.subject.toUpperCase()} · {lesson.duration} ·{' '}
+                    {lesson.level}
                   </Text>
-                  <Text style={styles.cardMeta}>{lesson.steps.length} qadam</Text>
+                  <Text style={styles.cardMeta}>
+                    {lesson.steps.length} qadam
+                  </Text>
                 </View>
                 <Text style={styles.cardTitle}>{lesson.title}</Text>
                 <Text

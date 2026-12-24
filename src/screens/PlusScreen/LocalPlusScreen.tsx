@@ -91,7 +91,11 @@ export const LocalPlusScreen: React.FC<LocalPlusScreenProps> = observer(
               accessibilityLabel={l10n.common.close}
               onPress={onClose}
               style={styles.closeBtn}>
-              <XIcon width={22} height={22} stroke={theme.colors.onBackground} />
+              <XIcon
+                width={22}
+                height={22}
+                stroke={theme.colors.onBackground}
+              />
             </Pressable>
           </View>
 

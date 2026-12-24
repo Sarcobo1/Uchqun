@@ -1,7 +1,11 @@
 import {StyleSheet} from 'react-native';
 import {Theme} from '../../utils/types';
 
-export const createStyles = (theme: Theme, topInset: number, bottomInset: number) =>
+export const createStyles = (
+  theme: Theme,
+  topInset: number,
+  bottomInset: number,
+) =>
   StyleSheet.create({
     root: {
       flex: 1,

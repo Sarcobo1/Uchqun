@@ -1,7 +1,11 @@
 import {StyleSheet} from 'react-native';
 import {Theme} from '../../utils/types';
 
-export const createStyles = (theme: Theme, insetsTop: number, insetsBottom: number) =>
+export const createStyles = (
+  theme: Theme,
+  insetsTop: number,
+  insetsBottom: number,
+) =>
   StyleSheet.create({
     root: {
       flex: 1,
@@ -496,7 +500,12 @@ export const createStyles = (theme: Theme, insetsTop: number, insetsBottom: numb
       padding: 14,
       marginBottom: 14,
     },
-    modelCardRow: {flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 4},
+    modelCardRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 8,
+      marginBottom: 4,
+    },
     modelStatusDot: {width: 8, height: 8, borderRadius: 4},
     modelCardTitle: {
       fontSize: 15,
