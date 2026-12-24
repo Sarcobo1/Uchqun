@@ -23,6 +23,7 @@ import {
 } from '../../assets/icons';
 import {useTheme} from '../../hooks';
 import {L10nContext} from '../../utils';
+import {ErrorBoundary} from '../ErrorBoundary/ErrorBoundary';
 
 import {codeHighlighterPreOverride, createStyles} from './styles';
 
@@ -177,6 +178,7 @@ export const HtmlPreviewBubble: React.FC<HtmlPreviewBubbleProps> = ({
   }, [html]);
 
   return (
+    <ErrorBoundary>
     <View testID="html-preview-bubble">
       <View style={styles.container}>
         <View style={styles.header}>
@@ -378,5 +380,6 @@ export const HtmlPreviewBubble: React.FC<HtmlPreviewBubbleProps> = ({
         </SafeAreaProvider>
       </Modal>
     </View>
+    </ErrorBoundary>
   );
 };

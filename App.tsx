@@ -44,6 +44,7 @@ import {
   PlusHost,
 } from './src/components';
 import {MarkdownProvider} from './src/components/MarkdownView';
+import {ErrorBoundary} from './src/components/ErrorBoundary/ErrorBoundary';
 import {
   AutomationBridge,
   BenchmarkRunnerScreen,
@@ -141,6 +142,7 @@ const App = observer(() => {
           <PaperProvider theme={theme}>
             <L10nContext.Provider value={currentL10n}>
               <MarkdownProvider>
+                <ErrorBoundary>
                 <NavigationContainer>
                   <DeepLinkHandler />
                   <PlusA11yScope>
@@ -305,6 +307,7 @@ const App = observer(() => {
                   </PlusA11yScope>
                   <PlusHost />
                 </NavigationContainer>
+                </ErrorBoundary>
               </MarkdownProvider>
             </L10nContext.Provider>
           </PaperProvider>
