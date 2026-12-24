@@ -372,13 +372,16 @@ const prepareCompletion = async ({
       'VOICE FAST MODE ACTIVE: You are conversing in live voice mode. Provide concise, direct, spoken answers in 1-3 conversational sentences. DO NOT use <think> tags, DO NOT think out loud, DO NOT write code, DO NOT use markdown headers or bullet points. Respond immediately in conversational speech.';
   } else if (chatMode === 'fast') {
     modeInstruction =
-      'FAST MODE ACTIVE: Provide a direct, concise answer immediately without any internal monologue or <think> tags.';
+      'FAST MODE ACTIVE: Provide a direct, concise answer immediately without any internal monologue or <think> tags. Keep the reply short and proportional to the question.';
+  } else if (chatMode === 'auto') {
+    modeInstruction =
+      'AUTO MODE: Answer the question directly and concisely. Keep the reply short and proportional to the question — a greeting gets a short greeting back, a simple question gets a short answer. Do not ramble, repeat, or pad with unnecessary detail. Do not use <think> tags unless the question genuinely needs reasoning.';
   } else if (chatMode === 'thinking') {
     modeInstruction =
-      'THINKING MODE ACTIVE: You must think step-by-step through the problem first. Write your complete internal reasoning process inside <think> and </think> tags. After </think>, write your final answer.';
+      'THINKING MODE ACTIVE: You must think step-by-step through the problem first. Write your complete internal reasoning process inside <think> and </think> tags. After </think>, write a concise final answer proportional to the question.';
   } else if (chatMode === 'code') {
     modeInstruction =
-      'CODE MODE ACTIVE: You are an expert software engineer. Break down every coding task step-by-step. Analyze architecture and edge cases inside <think> and </think> tags. Write clean, complete, robust code. DO NOT search the web for code unless asked. When building websites or UI components, ALWAYS use the render_html tool with full HTML/CSS/JS for an interactive Canvas preview.';
+      'CODE MODE ACTIVE: You are an expert software engineer. Break down every coding task step-by-step. Analyze architecture and edge cases inside <think> and </think> tags. Write clean, complete, robust code. Keep explanations brief — phone screens are small. DO NOT search the web for code unless asked. When building websites or UI components, ALWAYS use the render_html tool with full HTML/CSS/JS for an interactive Canvas preview.';
   }
 
   const messages = assembleMessages(
