@@ -375,10 +375,13 @@ const prepareCompletion = async ({
       'FAST MODE ACTIVE: Provide a direct, concise answer immediately without any internal monologue or <think> tags.';
   } else if (chatMode === 'thinking') {
     modeInstruction =
-      'THINKING MODE ACTIVE: You must think step-by-step through the problem first. Write your complete internal reasoning process inside <think> and </think> tags. After </think>, write your final answer.';
+      'THINKING MODE ACTIVE: Think step-by-step inside <think> and </think> tags. Keep reasoning concise. Always close with </think>, then write a short final answer in Uzbek with simple sentences.';
   } else if (chatMode === 'code') {
     modeInstruction =
       'CODE MODE ACTIVE: You are an expert software engineer. Break down every coding task step-by-step. Analyze architecture and edge cases inside <think> and </think> tags. Write clean, complete, robust code. DO NOT search the web for code unless asked. When building websites or UI components, ALWAYS use the render_html tool with full HTML/CSS/JS for an interactive Canvas preview.';
+  } else if (chatMode === 'auto') {
+    modeInstruction =
+      'AUTO MODE: Think briefly inside <think> and </think> tags, then answer. Keep reasoning short (a few sentences). Always close with </think> before the final answer. Answer in Uzbek with short, simple sentences.';
   }
 
   const messages = assembleMessages(
