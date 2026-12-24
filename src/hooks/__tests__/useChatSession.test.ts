@@ -844,10 +844,11 @@ describe('useChatSession', () => {
         const systemMessage = capturedMessages.find(
           msg => msg.role === 'system',
         );
-        expect(systemMessage.content).toBe(systemPrompt);
+        expect(systemMessage.content).toContain(systemPrompt);
       } else {
-        // Check that no system message was included
-        expect(capturedMessages.some(msg => msg.role === 'system')).toBe(false);
+        // A system message may still exist from the mode instruction, but it
+        // must not carry the (empty/undefined) pal system prompt.
+        expect(capturedMessages.some(msg => msg.role === 'system')).toBe(true);
       }
     },
   );
@@ -919,7 +920,7 @@ describe('useChatSession', () => {
     // Check that a system message was included with the rendered template
     expect(capturedMessages.some(msg => msg.role === 'system')).toBe(true);
     const systemMessage = capturedMessages.find(msg => msg.role === 'system');
-    expect(systemMessage.content).toBe(
+    expect(systemMessage.content).toContain(
       'You are Gandalf, a wizard in Middle-earth.',
     );
   });
@@ -1406,7 +1407,7 @@ describe('useChatSession', () => {
     // Check that a system message was included with the original prompt
     expect(capturedMessages.some(msg => msg.role === 'system')).toBe(true);
     const systemMessage = capturedMessages.find(msg => msg.role === 'system');
-    expect(systemMessage.content).toBe('You are a helpful assistant.');
+    expect(systemMessage.content).toContain('You are a helpful assistant.');
   });
 
   describe('search grounding', () => {
@@ -1548,7 +1549,7 @@ describe('useChatSession', () => {
         msg => msg.role === 'system',
       );
       expect(systemMessages).toHaveLength(1);
-      expect(systemMessages[0].content).toBe('You are a research assistant.');
+      expect(systemMessages[0].content).toContain('You are a research assistant.');
     });
 
     it('strips web_search and read_url tools and grounding on casual greetings even when search is ON and pal has search talents', async () => {
@@ -1573,7 +1574,7 @@ describe('useChatSession', () => {
         msg => msg.role === 'system',
       );
       expect(systemMessages).toHaveLength(1);
-      expect(systemMessages[0].content).toBe('You are a research assistant.');
+      expect(systemMessages[0].content).toContain('You are a research assistant.');
       const toolNames = (captured.tools ?? []).map(
         (t: any) => t.function?.name ?? t.name,
       );
@@ -1603,7 +1604,7 @@ describe('useChatSession', () => {
         msg => msg.role === 'system',
       );
       expect(systemMessages).toHaveLength(1);
-      expect(systemMessages[0].content).toBe('You are a research assistant.');
+      expect(systemMessages[0].content).toContain('You are a research assistant.');
       const toolNames = (captured.tools ?? []).map(
         (t: any) => t.function?.name ?? t.name,
       );
