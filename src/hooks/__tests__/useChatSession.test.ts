@@ -1549,7 +1549,9 @@ describe('useChatSession', () => {
         msg => msg.role === 'system',
       );
       expect(systemMessages).toHaveLength(1);
-      expect(systemMessages[0].content).toContain('You are a research assistant.');
+      expect(systemMessages[0].content).toContain(
+        'You are a research assistant.',
+      );
     });
 
     it('strips web_search and read_url tools and grounding on casual greetings even when search is ON and pal has search talents', async () => {
@@ -1574,7 +1576,9 @@ describe('useChatSession', () => {
         msg => msg.role === 'system',
       );
       expect(systemMessages).toHaveLength(1);
-      expect(systemMessages[0].content).toContain('You are a research assistant.');
+      expect(systemMessages[0].content).toContain(
+        'You are a research assistant.',
+      );
       const toolNames = (captured.tools ?? []).map(
         (t: any) => t.function?.name ?? t.name,
       );
@@ -1604,7 +1608,9 @@ describe('useChatSession', () => {
         msg => msg.role === 'system',
       );
       expect(systemMessages).toHaveLength(1);
-      expect(systemMessages[0].content).toContain('You are a research assistant.');
+      expect(systemMessages[0].content).toContain(
+        'You are a research assistant.',
+      );
       const toolNames = (captured.tools ?? []).map(
         (t: any) => t.function?.name ?? t.name,
       );
