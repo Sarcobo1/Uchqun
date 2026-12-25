@@ -152,8 +152,23 @@ const buildRuntimeConfigJson = (options: MnnContextOptions): string => {
   return JSON.stringify(config);
 };
 
-const THINK_OPEN = ' thinking';
 const THINK_CLOSE = '</think>';
+// Qwen models use `<think>`/`</think>`; MNN's own templates may use a
+// ` thinking` prefix. Accept either so the split works regardless of which
+// template the bundled model ships.
+const THINK_OPEN_VARIANTS = ['<think>', ' thinking'];
+
+const stripThinkOpen = (text: string): string => {
+  for (const variant of THINK_OPEN_VARIANTS) {
+    if (text.startsWith(variant)) {
+      return text.slice(variant.length);
+    }
+  }
+  return text;
+};
+
+const hasThinkOpen = (text: string): boolean =>
+  THINK_OPEN_VARIANTS.some(variant => text.includes(variant));
 
 const partialSuffixMatch = (text: string, pattern: string): number => {
   const max = Math.min(text.length, pattern.length - 1);
@@ -175,10 +190,7 @@ export const splitMnnThinking = (
   raw: string,
   thinking: boolean,
 ): {content: string; reasoning: string} => {
-  let text = raw;
-  if (text.startsWith(THINK_OPEN)) {
-    text = text.slice(THINK_OPEN.length);
-  }
+  let text = stripThinkOpen(raw);
   if (thinking) {
     const close = text.indexOf(THINK_CLOSE);
     if (close >= 0) {
@@ -197,21 +209,50 @@ export const splitMnnThinking = (
   let content = '';
   let rest = text;
   // A bare closing tag means the prompt opened the think block already.
-  const firstOpen = rest.indexOf(THINK_OPEN);
+  // Find the earliest opening marker among the variants.
+  const findOpen = (s: string): number => {
+    let best = -1;
+    for (const variant of THINK_OPEN_VARIANTS) {
+      const idx = s.indexOf(variant);
+      if (idx >= 0 && (best < 0 || idx < best)) {
+        best = idx;
+      }
+    }
+    return best;
+  };
+  const openLen = (s: string, idx: number): number => {
+    for (const variant of THINK_OPEN_VARIANTS) {
+      if (s.startsWith(variant, idx)) {
+        return variant.length;
+      }
+    }
+    return 0;
+  };
+  const firstOpen = findOpen(rest);
   const firstClose = rest.indexOf(THINK_CLOSE);
   if (firstClose >= 0 && (firstOpen < 0 || firstClose < firstOpen)) {
     reasoning += rest.slice(0, firstClose);
     rest = rest.slice(firstClose + THINK_CLOSE.length);
   }
   while (rest.length > 0) {
-    const open = rest.indexOf(THINK_OPEN);
+    const open = findOpen(rest);
     if (open < 0) {
-      const keep = partialSuffixMatch(rest, THINK_OPEN);
-      content += rest.slice(0, rest.length - keep);
+      const keep = partialSuffixMatch(rest, THINK_CLOSE);
+      // Hold back a partial THINK_CLOSE suffix; the rest is content.
+      let hold = 0;
+      for (const variant of THINK_OPEN_VARIANTS) {
+        const k = partialSuffixMatch(rest, variant);
+        if (k > hold) {
+          hold = k;
+        }
+      }
+      const keepOpen = hold;
+      content += rest.slice(0, rest.length - Math.max(keep, keepOpen));
       break;
     }
     content += rest.slice(0, open);
-    const after = rest.slice(open + THINK_OPEN.length);
+    const len = openLen(rest, open);
+    const after = rest.slice(open + len);
     const close = after.indexOf(THINK_CLOSE);
     if (close < 0) {
       const keep = partialSuffixMatch(after, THINK_CLOSE);
@@ -420,10 +461,13 @@ export class MnnContext {
         sessionId,
         JSON.stringify([{role: 'user', content: 'hi'}]),
       );
+      console.warn('[MnnContext] probe:', JSON.stringify(probe)?.slice(0, 500));
       capable =
         typeof probe === 'string' &&
-        (probe.includes(THINK_OPEN) || probe.includes(THINK_CLOSE));
-    } catch {
+        (hasThinkOpen(probe) || probe.includes(THINK_CLOSE));
+      console.warn('[MnnContext] thinkingCapable(probe):', capable);
+    } catch (e) {
+      console.warn('[MnnContext] probe failed:', e);
       // A missing template probe must not stop the model from loading.
     }
     if (!capable) {
@@ -499,19 +543,22 @@ export class MnnContext {
           : record.raw;
       const activeThinking = thinking && this.thinkingCapable;
       const split = splitMnnThinking(rawText, activeThinking);
-      const reasoning = split.reasoning;
+      let reasoning = split.reasoning;
       let text = split.content;
+      console.warn('[MnnContext] activeThinking:', activeThinking, 'reasoningLen:', reasoning.length, 'contentLen:', text.length, 'hasClose:', rawText.includes(THINK_CLOSE));
       // The model sometimes never closes its thinking block. Its text is then
-      // the answer: promote it to the visible content and tell the stream, so
-      // the reply is never left empty behind the reasoning bubble.
+      // the answer: promote it to the visible content. Clear reasoning so the
+      // same text is not shown twice (once in Mulohaza, once as the answer).
       if (activeThinking && !text.trim() && reasoning.trim()) {
         text = reasoning.trim();
+        reasoning = '';
         record.content = text;
+        record.reasoning = '';
         try {
           callback?.({
             token: '',
             content: text,
-            reasoning_content: reasoning,
+            reasoning_content: undefined,
             accumulated_text: rawText,
           });
         } catch (error) {
