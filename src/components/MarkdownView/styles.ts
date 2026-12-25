@@ -2,13 +2,6 @@ import {StyleSheet} from 'react-native';
 
 import {Theme} from '../../utils/types';
 
-// Plain object (not via StyleSheet.create) because react-syntax-highlighter's
-// customStyle is merged with Object.assign — a numeric StyleSheet id won't
-// flatten the upstream white PreTag fallback. See MarkdownView for the why.
-export const codeHighlighterPreOverride = {
-  backgroundColor: 'transparent',
-} as const;
-
 export const createTagsStyles = (theme: Theme) => ({
   body: {
     color: theme.colors.text,
@@ -76,13 +69,20 @@ export const createStyles = (theme: Theme) =>
     markdownContainer: {
       // Dynamic maxWidth will be applied via style prop
     },
-    codeHighlighterText: {
-      fontFamily: 'Courier',
-    },
-    codeHighlighterScrollContent: {
+    codeBlock: {
       backgroundColor: theme.colors.surface,
-      padding: 8,
       borderRadius: 6,
+      marginVertical: 8,
+      padding: 8,
+      alignSelf: 'stretch',
+    },
+    codeBody: {
       marginTop: 4,
+    },
+    codeText: {
+      fontFamily: 'Courier',
+      fontSize: 12,
+      lineHeight: 18,
+      color: theme.colors.onSurface,
     },
   });

@@ -372,16 +372,16 @@ const prepareCompletion = async ({
       'VOICE FAST MODE ACTIVE: You are conversing in live voice mode. Provide concise, direct, spoken answers in 1-3 conversational sentences. DO NOT use <think> tags, DO NOT think out loud, DO NOT write code, DO NOT use markdown headers or bullet points. Respond immediately in conversational speech.';
   } else if (chatMode === 'fast') {
     modeInstruction =
-      'FAST MODE ACTIVE: Provide a direct, concise answer immediately without any internal monologue or <think> tags. Keep the reply short and proportional to the question.';
+      'FAST MODE ACTIVE: Provide a direct, concise answer immediately without any internal monologue or <think> tags. Keep the reply short and proportional to the question. Always answer in the same language the user wrote in.';
   } else if (chatMode === 'auto') {
     modeInstruction =
-      'AUTO MODE: Answer the question directly and concisely. Keep the reply short and proportional to the question — a greeting gets a short greeting back, a simple question gets a short answer. Do not ramble, repeat, or pad with unnecessary detail. Do not use <think> tags unless the question genuinely needs reasoning.';
+      'AUTO MODE: Answer the question directly and concisely. Keep the reply short and proportional to the question — a greeting gets a short greeting back, a simple question gets a short answer. Do not ramble, repeat, or pad with unnecessary detail. Do not use <think> tags unless the question genuinely needs reasoning. Always answer in the same language the user wrote in.';
   } else if (chatMode === 'thinking') {
     modeInstruction =
-      'THINKING MODE ACTIVE: You must think step-by-step through the problem first. Write your complete internal reasoning process inside <think> and </think> tags. After </think>, write a concise final answer proportional to the question.';
+      'THINKING MODE ACTIVE: You must think step-by-step through the problem first. Write your complete internal reasoning process inside <think> and </think> tags. After </think>, write a concise final answer proportional to the question. Always answer in the same language the user wrote in.';
   } else if (chatMode === 'code') {
     modeInstruction =
-      'CODE MODE ACTIVE: You are an expert software engineer. Break down every coding task step-by-step. Analyze architecture and edge cases inside <think> and </think> tags. Write clean, complete, robust code. Keep explanations brief — phone screens are small. DO NOT search the web for code unless asked. When building websites or UI components, ALWAYS use the render_html tool with full HTML/CSS/JS for an interactive Canvas preview.';
+      'CODE MODE ACTIVE: You are an expert software engineer. Break down every coding task step-by-step. Analyze architecture and edge cases inside <think> and </think> tags. Write clean, complete, robust code. Keep explanations brief — phone screens are small. DO NOT search the web for code unless asked. When building websites or UI components, ALWAYS use the render_html tool with full HTML/CSS/JS for an interactive Canvas preview. Always answer in the same language the user wrote in.';
   }
 
   const messages = assembleMessages(
@@ -515,17 +515,18 @@ const prepareCompletion = async ({
   );
   cleanCompletionParams.reasoning_format = 'auto';
 
-  // MNN models (especially Qwen3-Thinking variants) overthink and rarely emit
-  // the closing tag, which leaves the whole reply stuck in the thinking bubble.
-  // Default them to direct answers in ALL modes (not just auto) so the answer
-  // is always produced as content instead of being trapped in reasoning.
+  // MNN models (especially Qwen3-Thinking variants) can overthink and may not
+  // emit the closing tag. The MNN context promotes an unclosed thinking block
+  // to the visible answer, so thinking/code modes can show their reasoning.
+  // MNN auto mode stays a direct answer.
   const isMnnActive =
     (modelStore.activeModel as {engine?: string} | null)?.engine === 'mnn';
   const shouldThink =
-    !isMnnActive &&
-    (chatMode === 'thinking' ||
-      chatMode === 'code' ||
-      (chatMode !== 'fast' && cleanCompletionParams.enable_thinking !== false));
+    chatMode === 'thinking' ||
+    chatMode === 'code' ||
+    (!isMnnActive &&
+      chatMode !== 'fast' &&
+      cleanCompletionParams.enable_thinking !== false);
 
   if (!shouldThink || spoken) {
     cleanCompletionParams.enable_thinking = false;

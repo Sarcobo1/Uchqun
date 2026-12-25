@@ -8,7 +8,7 @@ import {
 
 import {useTheme} from '../../hooks';
 
-import {CodeRenderer} from './CodeRenderer';
+import {CodeRenderer, PreRenderer} from './CodeRenderer';
 import {createTagsStyles} from './styles';
 import {tableHTMLElementModels, tableRenderers} from './TableRenderers';
 
@@ -44,6 +44,7 @@ const DEFAULT_TEXT_PROPS = {
 // map can still call hooks — they're rendered as part of the React tree,
 // not stored as data.
 const renderers = {
+  pre: (props: any) => <PreRenderer {...props} />,
   code: (props: any) => <CodeRenderer {...props} />,
   ...tableRenderers,
 };

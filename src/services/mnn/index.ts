@@ -499,8 +499,25 @@ export class MnnContext {
           : record.raw;
       const activeThinking = thinking && this.thinkingCapable;
       const split = splitMnnThinking(rawText, activeThinking);
-      const text = split.content;
       const reasoning = split.reasoning;
+      let text = split.content;
+      // The model sometimes never closes its thinking block. Its text is then
+      // the answer: promote it to the visible content and tell the stream, so
+      // the reply is never left empty behind the reasoning bubble.
+      if (activeThinking && !text.trim() && reasoning.trim()) {
+        text = reasoning.trim();
+        record.content = text;
+        try {
+          callback?.({
+            token: '',
+            content: text,
+            reasoning_content: reasoning,
+            accumulated_text: rawText,
+          });
+        } catch (error) {
+          console.warn('[MnnContext] final callback failed:', error);
+        }
+      }
       const promptN = Number(result?.promptTokens) || 0;
       const predictedN = Number(result?.predictedTokens) || 0;
       const promptMs = Math.max(0, Number(result?.prefillMs) || 0);
