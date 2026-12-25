@@ -461,11 +461,9 @@ export class MnnContext {
         sessionId,
         JSON.stringify([{role: 'user', content: 'hi'}]),
       );
-      console.warn('[MnnContext] probe:', JSON.stringify(probe)?.slice(0, 500));
       capable =
         typeof probe === 'string' &&
         (hasThinkOpen(probe) || probe.includes(THINK_CLOSE));
-      console.warn('[MnnContext] thinkingCapable(probe):', capable);
     } catch (e) {
       console.warn('[MnnContext] probe failed:', e);
       // A missing template probe must not stop the model from loading.
@@ -545,16 +543,6 @@ export class MnnContext {
       const split = splitMnnThinking(rawText, activeThinking);
       let reasoning = split.reasoning;
       let text = split.content;
-      console.warn(
-        '[MnnContext] activeThinking:',
-        activeThinking,
-        'reasoningLen:',
-        reasoning.length,
-        'contentLen:',
-        text.length,
-        'hasClose:',
-        rawText.includes(THINK_CLOSE),
-      );
       // The model sometimes never closes its thinking block. Its text is then
       // the answer: promote it to the visible content. Clear reasoning so the
       // same text is not shown twice (once in Mulohaza, once as the answer).
