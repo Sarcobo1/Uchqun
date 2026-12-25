@@ -863,7 +863,7 @@ async function applyEventToStore(
               ...(event.delta.content
                 ? {content: stripControlTokens(event.delta.content)}
                 : {}),
-              ...(event.delta.reasoningContent
+              ...(event.delta.reasoningContent !== undefined
                 ? {
                     reasoningContent: stripControlTokens(
                       event.delta.reasoningContent,
@@ -913,7 +913,7 @@ async function applyEventToStore(
       if (delta.content) {
         partial.content = delta.content.replace(/^\s+/, '');
       }
-      if (delta.reasoningContent) {
+      if (delta.reasoningContent !== undefined) {
         partial.reasoningContent = delta.reasoningContent;
       }
       if (Object.keys(partial).length > 0) {

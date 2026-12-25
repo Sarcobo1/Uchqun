@@ -86,7 +86,7 @@ function projectStreamChunk(data: CompletionStreamData): TokenDelta {
   if (data.content && data.content.length > 0) {
     delta.content = data.content;
   }
-  if (data.reasoning_content && data.reasoning_content.length > 0) {
+  if (data.reasoning_content !== undefined) {
     delta.reasoningContent = data.reasoning_content;
   }
   if (data.tool_calls && data.tool_calls.length > 0) {

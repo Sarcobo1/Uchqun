@@ -567,7 +567,7 @@ export class MnnContext {
           callback?.({
             token: '',
             content: text,
-            reasoning_content: undefined,
+            reasoning_content: '',
             accumulated_text: rawText,
           });
         } catch (error) {
