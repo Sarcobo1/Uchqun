@@ -271,9 +271,21 @@ const buildSamplingConfigJson = (params: ApiCompletionParams): string => {
     config.min_p = minP;
   }
   const repeatPenalty = num('penalty_repeat');
-  if (repeatPenalty !== undefined && repeatPenalty > 0) {
-    config.repetition_penalty = repeatPenalty;
-  }
+  // MNN builds its sampler chain from `mixed_samplers`, and the default chain
+  // has no "penalty" step, so repetition_penalty alone never applies and
+  // small models loop. Put the step in the chain, and use a mild penalty when
+  // the app's llama.cpp default (1.0 = off) is sent.
+  config.mixed_samplers = [
+    'penalty',
+    'topK',
+    'tfs',
+    'typical',
+    'topP',
+    'min_p',
+    'temperature',
+  ];
+  config.repetition_penalty =
+    repeatPenalty !== undefined && repeatPenalty > 1.0 ? repeatPenalty : 1.1;
   const typical = num('typical_p');
   if (typical !== undefined && typical > 0 && typical < 1) {
     config.typical = typical;
