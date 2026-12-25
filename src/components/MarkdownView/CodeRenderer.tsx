@@ -13,6 +13,10 @@ import {CodeBlockHeader} from '../CodeBlockHeader';
 
 import {createStyles} from './styles';
 
+// The highlighter paints its own white <pre> background unless overridden.
+// The code block supplies the surface background itself.
+const TRANSPARENT_PRE = {backgroundColor: 'transparent'} as const;
+
 // Highlight.js class -> RN text style. Only the properties a code view can
 // render are kept; the rest of the web CSS is dropped.
 const CODE_STYLES: Record<string, TextStyle> = Object.fromEntries(
@@ -122,6 +126,7 @@ const CodeBlock: React.FC<{language: string; content: string}> = observer(
           <SyntaxHighlighter
             language={language}
             style={{}}
+            customStyle={TRANSPARENT_PRE}
             PreTag={View}
             CodeTag={View}
             renderer={({rows}: {rows: HastNode[]}) => (
