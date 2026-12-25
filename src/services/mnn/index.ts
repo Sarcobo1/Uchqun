@@ -545,7 +545,16 @@ export class MnnContext {
       const split = splitMnnThinking(rawText, activeThinking);
       let reasoning = split.reasoning;
       let text = split.content;
-      console.warn('[MnnContext] activeThinking:', activeThinking, 'reasoningLen:', reasoning.length, 'contentLen:', text.length, 'hasClose:', rawText.includes(THINK_CLOSE));
+      console.warn(
+        '[MnnContext] activeThinking:',
+        activeThinking,
+        'reasoningLen:',
+        reasoning.length,
+        'contentLen:',
+        text.length,
+        'hasClose:',
+        rawText.includes(THINK_CLOSE),
+      );
       // The model sometimes never closes its thinking block. Its text is then
       // the answer: promote it to the visible content. Clear reasoning so the
       // same text is not shown twice (once in Mulohaza, once as the answer).
