@@ -558,10 +558,17 @@ export const ModelsScreen: React.FC<ModelsScreenProps> = observer(({route}) => {
       });
       return;
     }
-    if (!(await isLitertEngineAvailable())) {
+    let engineAvailable = false;
+    let engineError = '';
+    try {
+      engineAvailable = await isLitertEngineAvailable();
+    } catch (e) {
+      engineError = e instanceof Error ? e.message : String(e);
+    }
+    if (!engineAvailable) {
       Alert.alert(
         l10n.models.litert.importFailedTitle,
-        l10n.models.litert.unsupported,
+        engineError || l10n.models.litert.unsupported,
       );
       return;
     }

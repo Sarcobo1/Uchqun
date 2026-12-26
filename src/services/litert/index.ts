@@ -41,12 +41,19 @@ export const isLitertEngineAvailable = async (): Promise<boolean> => {
   if (!isLitertEngineSupported()) {
     return false;
   }
+  let probe: ReturnType<typeof createLLM> | undefined;
   try {
-    const probe = createLLM();
-    probe.close();
+    probe = createLLM();
+    try {
+      probe.close();
+    } catch {
+      // Closing an unused instance can throw on some runtimes; the engine
+      // itself was created successfully, so treat it as available.
+    }
     return true;
-  } catch {
-    return false;
+  } catch (error) {
+    console.error('[LitertContext] engine probe failed:', error);
+    throw error;
   }
 };
 
