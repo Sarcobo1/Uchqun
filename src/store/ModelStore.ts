@@ -84,6 +84,12 @@ import type {OnboardingPalModelEntry} from './onboarding/onboardingPals';
 import {downloadManager, DownloadCancelledError} from '../services/downloads';
 import {createMnnContext, isMnnModel, MNN_ENGINE} from '../services/mnn';
 import {createMlxContext, isMlxModel, MLX_ENGINE} from '../services/mlx';
+import {
+  createLitertContext,
+  isLitertModel,
+  LITERT_ENGINE,
+  validateLitertModelFile,
+} from '../services/litert';
 import {classify, ClassifyPlatform} from '../services/deviceRules/classify';
 import {deriveUrl, parseDeviceRules} from '../services/deviceRules/parse';
 import {fetchRules} from '../services/deviceRules/rules';
@@ -3679,6 +3685,12 @@ class ModelStore {
       return this.initMlxContext(model);
     }
 
+    // LiteRT-LM models (Plus) are `.litertlm` files run by the LiteRT-LM
+    // engine, not GGUF files handed to llama.rn.
+    if (isLitertModel(model)) {
+      return this.initLitertContext(model);
+    }
+
     // === Phase 1: Pre-flight checks OUTSIDE mutex ===
 
     // Mark intent immediately - this is the "last-one-wins" tracking
@@ -4104,6 +4116,108 @@ class ModelStore {
     } catch (error) {
       console.error(
         `Failed to initialize MLX model "${model.name}" (${model.id}):`,
+        error,
+      );
+      await this.clearLoadAttempt();
+      const errorState = createErrorState(error, 'modelInit', undefined, {
+        modelId: model.id,
+        modelName: model.name,
+        modelUrl: model.hfUrl,
+        modelSize: model.size,
+        contextParams: undefined,
+      });
+      runInAction(() => {
+        this.modelLoadError = errorState;
+      });
+      throw error;
+    } finally {
+      runInAction(() => {
+        this.lastUsedModelId = model.id;
+      });
+    }
+  };
+
+  /**
+   * Load a LiteRT-LM model file on Android. Mirrors initMnnContext's
+   * last-one-wins mutex flow, without the llama.rn pre-flight.
+   */
+  private initLitertContext = async (model: Model) => {
+    if (!isPlusUnlocked()) {
+      throw new Error(uiStore.l10n.models.litert.plusRequired);
+    }
+    this.pendingModelId = model.id;
+    runInAction(() => {
+      this.isContextLoading = true;
+      this.loadingModel = model;
+    });
+    try {
+      const operationPromise = this.contextOperationMutex.then(async () => {
+        if (this.benchmarkActive) {
+          return null;
+        }
+        if (this.pendingModelId !== model.id) {
+          return null;
+        }
+        if (this.activeModelId === model.id && this.context) {
+          return this.context;
+        }
+        await this._releaseContextInternal();
+        await new Promise(resolve => setTimeout(resolve, 100));
+        return this.proceedWithLitertInitialization(model);
+      });
+      this.contextOperationMutex = operationPromise
+        .then(() => {})
+        .catch(() => {});
+      return await operationPromise;
+    } finally {
+      runInAction(() => {
+        this.isContextLoading = false;
+        this.loadingModel = undefined;
+      });
+    }
+  };
+
+  private proceedWithLitertInitialization = async (model: Model) => {
+    const filePath = await this.getModelFullPath(model);
+    if (!filePath) {
+      throw new Error('Model path is undefined');
+    }
+
+    runInAction(() => {
+      this.isMultimodalActive = false;
+      this.activeProjectionModelId = undefined;
+      this.multimodalDevice = undefined;
+      this.projectionGap = {kind: 'none'};
+    });
+
+    try {
+      await this.markLoadAttempt(model.id);
+      const t0 = Date.now();
+      const ctx = await createLitertContext({
+        filePath,
+        modelName: model.name,
+        modelSize: model.size,
+        backend: 'gpu',
+      });
+      console.log('LiteRT-LM init time: ', Date.now() - t0);
+      await this.clearLoadAttempt();
+
+      runInAction(() => {
+        this.lastCrashedModelId = undefined;
+        this.activeMemoryPlan = undefined;
+        this.context = ctx as unknown as LlamaContext;
+        this.engine = new LocalCompletionEngine(ctx as unknown as LlamaContext);
+        this.activeRemoteBinding = undefined;
+        this.activeContextSettings = undefined;
+        this.loadedModelBytes = model.size > 0 ? model.size : undefined;
+        this.setActiveModel(model.id);
+        this.pendingModelId = null;
+      });
+
+      return ctx;
+    } catch (error) {
+      console.error(
+        `Failed to initialize LiteRT-LM model "${model.name}" (${model.id}):`,
         error,
       );
       await this.clearLoadAttempt();
@@ -4876,6 +4990,7 @@ class ModelStore {
       fullPath: localFilePath,
       isLocal: true, // Kept for backward compatibility
       origin: ModelOrigin.LOCAL,
+      engine: /\.litertlm$/i.test(filename) ? LITERT_ENGINE : undefined,
       defaultChatTemplate: {...defaultSettings.chatTemplate},
       chatTemplate: {...defaultSettings.chatTemplate},
       defaultStopWords: [...(defaultSettings?.completionParams?.stop || [])],
@@ -4888,6 +5003,10 @@ class ModelStore {
       this.models.push(model);
       this.refreshDownloadStatuses();
     });
+
+    if (/\.litertlm$/i.test(filename)) {
+      return;
+    }
 
     // Get the MobX observable version — the plain `model` object was wrapped
     // in a proxy when pushed into the observable array. We must pass the proxy
@@ -5000,6 +5119,126 @@ class ModelStore {
       this.refreshDownloadStatuses();
     });
     return model;
+  };
+
+  /**
+   * Register an imported LiteRT-LM model file (Plus engine). The `.litertlm`
+   * file is already copied into app storage.
+   */
+  addLitertModel = (
+    filePath: string,
+    name: string,
+    size: number,
+    repoId?: string,
+  ) => {
+    const defaultSettings = getLocalModelDefaultSettings();
+    const filename = filePath.split('/').filter(Boolean).pop() || name;
+    const model: Model = {
+      id: uuidv4(),
+      author: '',
+      name,
+      size,
+      params: 0,
+      isDownloaded: true,
+      downloadUrl: '',
+      hfUrl: repoId ? `https://huggingface.co/${repoId}` : '',
+      repo: repoId,
+      progress: 0,
+      filename,
+      fullPath: filePath,
+      isLocal: true,
+      origin: ModelOrigin.LOCAL,
+      engine: LITERT_ENGINE,
+      defaultChatTemplate: {...defaultSettings.chatTemplate},
+      chatTemplate: {...defaultSettings.chatTemplate},
+      defaultStopWords: [...(defaultSettings?.completionParams?.stop || [])],
+      stopWords: [...(defaultSettings?.completionParams?.stop || [])],
+      defaultCompletionSettings: defaultSettings.completionParams,
+      completionSettings: {...defaultSettings.completionParams},
+    };
+    runInAction(() => {
+      const existingIndex = this.models.findIndex(
+        m =>
+          (m.isLocal || m.origin === ModelOrigin.LOCAL) &&
+          m.fullPath === filePath,
+      );
+      if (existingIndex !== -1) {
+        this.models.splice(existingIndex, 1);
+      }
+      this.models.push(model);
+      this.refreshDownloadStatuses();
+    });
+    return model;
+  };
+
+  /**
+   * Download the Qwen3.5-2B LiteRT-LM GPU bundle from Hugging Face and register
+   * it as a model for the LiteRT-LM engine. Requires Uchqun Plus.
+   */
+  downloadLitertQwen35 = async (
+    onProgress?: (progress: number) => void,
+  ): Promise<Model> => {
+    if (!isPlusUnlocked()) {
+      openPlus({});
+      throw new Error('Plus required');
+    }
+    const fileName = 'Qwen3.5-2B_int8_fp16_gpu_composite_v0200.litertlm';
+    const repoId = 'litert-community/Qwen3.5-2B';
+    const permanentDir = `${RNFS.DocumentDirectoryPath}/models/local`;
+    if (!(await RNFS.exists(permanentDir))) {
+      await RNFS.mkdir(permanentDir);
+    }
+    const destPath = `${permanentDir}/${fileName}`;
+    const existing = this.models.find(
+      m =>
+        m.engine === LITERT_ENGINE && m.isDownloaded && m.fullPath === destPath,
+    );
+    if (existing && (await RNFS.exists(destPath))) {
+      onProgress?.(100);
+      return existing;
+    }
+    const url = `https://huggingface.co/${repoId}/resolve/main/${fileName}`;
+    const tempPath = `${destPath}.part`;
+    const authToken = hfStore.shouldUseToken ? hfStore.hfToken : null;
+    try {
+      const download = RNFS.downloadFile({
+        fromUrl: url,
+        toFile: tempPath,
+        headers: authToken ? {Authorization: `Bearer ${authToken}`} : {},
+        progressDivider: 1,
+        progress: res => {
+          if (res.contentLength > 0) {
+            onProgress?.(
+              Math.min(100, (res.bytesWritten / res.contentLength) * 100),
+            );
+          }
+        },
+      });
+      const result = await download.promise;
+      if (result.statusCode !== 200 && result.statusCode !== 206) {
+        throw new Error(`Download failed (HTTP ${result.statusCode})`);
+      }
+      if (await RNFS.exists(destPath)) {
+        await RNFS.unlink(destPath);
+      }
+      await RNFS.moveFile(tempPath, destPath);
+    } catch (error) {
+      try {
+        if (await RNFS.exists(tempPath)) {
+          await RNFS.unlink(tempPath);
+        }
+      } catch {
+        // best-effort cleanup
+      }
+      throw error;
+    }
+    const info = await validateLitertModelFile(destPath);
+    return this.addLitertModel(
+      info.filePath,
+      'Qwen3.5 2B (LiteRT)',
+      info.size,
+      repoId,
+    );
   };
 
   /**

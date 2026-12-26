@@ -391,6 +391,7 @@
       "addLocalModel": "Add Local Model",
       "addMnnModel": "Add MNN model",
       "addMlxModel": "Add MLX model",
+      "addLitertModel": "Download LiteRT model (Qwen3.5 2B)",
       "reset": "Reset"
     },
     "mnn": {
@@ -407,6 +408,15 @@
         "cta": "Get Plus",
         "dismiss": "Dismiss recommendation"
       }
+    },
+    "litert": {
+      "label": "LiteRT",
+      "plusRequired": "LiteRT-LM engine is an Uchqun Plus feature.",
+      "unsupported": "LiteRT-LM engine is not available on this device.",
+      "importFailedTitle": "Could not add LiteRT-LM model",
+      "importFailedMessage": "Choose a .litertlm model file.",
+      "downloading": "Downloading LiteRT model...",
+      "downloadedTitle": "LiteRT model is ready"
     },
     "mlx": {
       "label": "MLX",

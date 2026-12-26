@@ -13,6 +13,7 @@ interface FABGroupProps {
   onAddLocalModel: () => void;
   onAddMnnModel?: () => void;
   onAddMlxModel?: () => void;
+  onAddLitertModel?: () => void;
   onAddRemoteModel: () => void;
   onManageServers?: () => void;
   hasServers?: boolean;
@@ -40,6 +41,7 @@ export const FABGroup: React.FC<FABGroupProps> = ({
   onAddLocalModel,
   onAddMnnModel,
   onAddMlxModel,
+  onAddLitertModel,
   onAddRemoteModel,
   onManageServers,
   hasServers,
@@ -101,6 +103,20 @@ export const FABGroup: React.FC<FABGroupProps> = ({
             },
           ]
         : []),
+      ...(onAddLitertModel
+        ? [
+            {
+              testID: 'litert-fab',
+              icon: 'gpu',
+              label: l10n.models.buttons.addLitertModel,
+              accessibilityLabel: l10n.models.buttons.addLitertModel,
+              style: styles.actionButton,
+              onPress: () => {
+                onAddLitertModel();
+              },
+            },
+          ]
+        : []),
       {
         testID: 'remote-fab',
         icon: RemoteIcon,
@@ -131,6 +147,7 @@ export const FABGroup: React.FC<FABGroupProps> = ({
     onAddLocalModel,
     onAddMnnModel,
     onAddMlxModel,
+    onAddLitertModel,
     onAddRemoteModel,
     onManageServers,
     hasServers,

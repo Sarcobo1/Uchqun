@@ -34,6 +34,7 @@ import {createStyles} from './styles';
 import {isPlusUnlocked, openPlus} from '../../../services/plus/gate';
 import {isMnnModel} from '../../../services/mnn';
 import {isMlxModel} from '../../../services/mlx';
+import {isLitertModel} from '../../../services/litert';
 
 import {uiStore, modelStore, serverStore} from '../../../store';
 import {t} from '../../../locales';
@@ -681,7 +682,10 @@ export const ModelCard: React.FC<ModelCardProps> = observer(
         if (isActiveModel) {
           modelStore.manualReleaseContext();
         } else {
-          if ((isMnnModel(model) || isMlxModel(model)) && !isPlusUnlocked()) {
+          if (
+            (isMnnModel(model) || isMlxModel(model) || isLitertModel(model)) &&
+            !isPlusUnlocked()
+          ) {
             openPlus({
               onUnlocked: () => {
                 handlePress();
