@@ -547,7 +547,6 @@ export const ModelsScreen: React.FC<ModelsScreenProps> = observer(({route}) => {
   };
 
   const handleAddLitertModel = async () => {
-    Alert.alert('LITERT DEBUG', 'handler started');
     if (litertDownloading) {
       return;
     }
@@ -566,11 +565,10 @@ export const ModelsScreen: React.FC<ModelsScreenProps> = observer(({route}) => {
     } catch (e) {
       engineError = e instanceof Error ? e.message : String(e);
     }
-    Alert.alert('LITERT DEBUG', 'probe done: ' + engineAvailable + ' ' + (engineError || 'none'));
     if (!engineAvailable) {
       Alert.alert(
         l10n.models.litert.importFailedTitle,
-        engineError || l10n.models.litert.unsupported,
+        'PROBE FAIL: ' + (engineError || 'unknown'),
       );
       return;
     }
@@ -584,9 +582,10 @@ export const ModelsScreen: React.FC<ModelsScreenProps> = observer(({route}) => {
     } catch (e) {
       Alert.alert(
         l10n.models.litert.importFailedTitle,
-        (e && typeof e === 'object' && 'message' in e && (e as {message?: unknown}).message)
-          ? String((e as {message?: unknown}).message)
-          : JSON.stringify(e) || String(e),
+        'DOWNLOAD/LOAD FAIL: ' +
+          ((e && typeof e === 'object' && 'message' in e && (e as {message?: unknown}).message)
+            ? String((e as {message?: unknown}).message)
+            : JSON.stringify(e) || String(e)),
       );
     } finally {
       setLitertDownloading(false);
