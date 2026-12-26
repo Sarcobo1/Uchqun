@@ -376,10 +376,16 @@ const prepareCompletion = async ({
   } else if (chatMode === 'auto') {
     modeInstruction =
       'AUTO MODE: Answer the question directly and concisely. Keep the reply short and proportional to the question — a greeting gets a short greeting back, a simple question gets a short answer. Do not ramble, repeat, or pad with unnecessary detail. Do not use <think> tags unless the question genuinely needs reasoning. Always answer in the same language the user wrote in.';
-  } else if (chatMode === 'thinking') {
+  } else if (
+    chatMode === 'thinking' &&
+    (modelStore.activeModel as {engine?: string} | null)?.engine !== 'litert'
+  ) {
     modeInstruction =
       'THINKING MODE ACTIVE: You must think step-by-step through the problem first. Write your complete internal reasoning process inside <think> and </think> tags. After </think>, write a concise final answer proportional to the question. Always answer in the same language the user wrote in.';
-  } else if (chatMode === 'code') {
+  } else if (
+    chatMode === 'code' &&
+    (modelStore.activeModel as {engine?: string} | null)?.engine !== 'litert'
+  ) {
     modeInstruction =
       'CODE MODE ACTIVE: You are an expert software engineer. Break down every coding task step-by-step. Analyze architecture and edge cases inside <think> and </think> tags. Write clean, complete, robust code. Keep explanations brief — phone screens are small. DO NOT search the web for code unless asked. When building websites or UI components, ALWAYS use the render_html tool with full HTML/CSS/JS for an interactive Canvas preview. Always answer in the same language the user wrote in.';
   }
@@ -521,10 +527,13 @@ const prepareCompletion = async ({
   // MNN auto mode stays a direct answer.
   const isMnnActive =
     (modelStore.activeModel as {engine?: string} | null)?.engine === 'mnn';
+  const isLitertActive =
+    (modelStore.activeModel as {engine?: string} | null)?.engine === 'litert';
   const shouldThink =
     chatMode === 'thinking' ||
     chatMode === 'code' ||
     (!isMnnActive &&
+      !isLitertActive &&
       chatMode !== 'fast' &&
       cleanCompletionParams.enable_thinking !== false);
 

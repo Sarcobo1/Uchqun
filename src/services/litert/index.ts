@@ -16,6 +16,7 @@ import {
   normaliseTimings,
 } from '../../utils/completionTypes';
 import type {Model} from '../../utils/types';
+import {splitMnnThinking} from '../mnn';
 
 /**
  * LiteRT-LM models are single `.litertlm` files. The persisted Model record
@@ -285,6 +286,7 @@ export class LitertContext {
     let content = '';
     let reasoning = '';
     let raw = '';
+    let sawThinkingEvent = false;
 
     try {
       this.llm.resetConversation(
@@ -303,8 +305,8 @@ export class LitertContext {
         parts,
         (event: StreamEvent) => {
           const text = typeof event?.text === 'string' ? event.text : '';
-          console.log('[LitertEvent]', event?.type, JSON.stringify(text).slice(0, 80));
           if (event?.type === 'thinking') {
+            sawThinkingEvent = true;
             if (text) {
               reasoning += text;
             }
@@ -320,11 +322,27 @@ export class LitertContext {
             return;
           }
           raw += text;
+
+          // The published Qwen3.5-2B bundle has no `thought` channel, so the
+          // runtime never emits `thinking` events: reasoning floods the answer.
+          // Fall back to splitting on the `</think>` delimiter the template
+          // produces (prompt opens `<think>`, so the stream starts inside the
+          // thinking block). Mirrors the MNN path.
+          let outContent = content;
+          let outReasoning = reasoning;
+          if (!sawThinkingEvent) {
+            const split = splitMnnThinking(raw, thinking);
+            outContent = split.content;
+            outReasoning = split.reasoning;
+            content = split.content;
+            reasoning = split.reasoning;
+          }
+
           try {
             callback?.({
               token: text,
-              content,
-              reasoning_content: reasoning || undefined,
+              content: outContent,
+              reasoning_content: outReasoning || undefined,
               accumulated_text: raw,
             });
           } catch (error) {
@@ -341,12 +359,28 @@ export class LitertContext {
       this.active = false;
     }
 
-    const finalText =
-      typeof reply === 'string' && reply.length > 0 ? reply : content;
-    // The native reply string holds answer text only; reasoning comes through
-    // the typed events above.
-    if (finalText !== content && finalText.length > content.length) {
-      content = finalText;
+    // The native reply string is the full text (reasoning floods it because the
+    // bundle has no thought channel). Re-split when we fell back to tag
+    // parsing so reasoning and content stay separated in the final result.
+    if (!sawThinkingEvent) {
+      const source =
+        typeof reply === 'string' && reply.length > 0 ? reply : raw;
+      if (source.length > 0) {
+        const split = splitMnnThinking(source, thinking);
+        content = split.content;
+        reasoning = split.reasoning;
+        // Promote an unclosed thinking block to the visible answer.
+        if (thinking && !content.trim() && reasoning.trim()) {
+          content = reasoning.trim();
+          reasoning = '';
+        }
+      }
+    } else {
+      const finalText =
+        typeof reply === 'string' && reply.length > 0 ? reply : content;
+      if (finalText !== content && finalText.length > content.length) {
+        content = finalText;
+      }
     }
 
     let stats: {
