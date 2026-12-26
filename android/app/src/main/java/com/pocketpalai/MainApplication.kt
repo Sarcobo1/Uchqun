@@ -19,6 +19,7 @@ import com.pocketpal.SpeechStreamPackage
 import com.pocketpal.ApiServerPackage
 import com.pocketpal.MnnLlmPackage
 import com.pocketpal.download.DownloadPackage
+import dev.litert.litertlm.LiteRTLMPackage
 
 class MainApplication : Application(), ReactApplication {
 
@@ -35,6 +36,7 @@ class MainApplication : Application(), ReactApplication {
               add(SpeechStreamPackage())
               add(ApiServerPackage())
               add(MnnLlmPackage())
+              add(LiteRTLMPackage())
             }
 
         override fun getJSMainModuleName(): String = "index"
