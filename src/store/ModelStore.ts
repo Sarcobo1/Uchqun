@@ -4212,6 +4212,14 @@ class ModelStore {
         this.loadedModelBytes = model.size > 0 ? model.size : undefined;
         this.setActiveModel(model.id);
         this.pendingModelId = null;
+        model.supportsThinking = true;
+        model.reasoning = {
+          isReasoning: 'yes',
+          source: 'detected',
+          supportsEffort: false,
+          effortValues: [],
+          effortSource: 'none',
+        };
       });
 
       return ctx;
