@@ -42,6 +42,10 @@ allprojects {
         resolutionStrategy {
             // onnxruntime-react-native floats this at latest.integration; ship the AAR it was released with.
             force "com.microsoft.onnxruntime:onnxruntime-android:${onnxruntimeVersion}"
+            // react-native-litert-lm's patch-package patch cannot change its
+            // package.json, so pin the LiteRT-LM engine to the version the
+            // patched Kotlin bridge targets.
+            force "com.google.ai.edge.litertlm:litertlm-android:0.21.0"
         }
     }
 }
