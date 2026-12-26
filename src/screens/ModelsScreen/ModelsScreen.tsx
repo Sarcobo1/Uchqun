@@ -568,7 +568,7 @@ export const ModelsScreen: React.FC<ModelsScreenProps> = observer(({route}) => {
     if (!engineAvailable) {
       Alert.alert(
         l10n.models.litert.importFailedTitle,
-        'PROBE FAIL: ' + (engineError || 'unknown'),
+        engineError || l10n.models.litert.importFailedMessage,
       );
       return;
     }
@@ -582,10 +582,9 @@ export const ModelsScreen: React.FC<ModelsScreenProps> = observer(({route}) => {
     } catch (e) {
       Alert.alert(
         l10n.models.litert.importFailedTitle,
-        'DOWNLOAD/LOAD FAIL: ' +
-          ((e && typeof e === 'object' && 'message' in e && (e as {message?: unknown}).message)
-            ? String((e as {message?: unknown}).message)
-            : JSON.stringify(e) || String(e)),
+        (e && typeof e === 'object' && 'message' in e && (e as {message?: unknown}).message)
+          ? String((e as {message?: unknown}).message)
+          : JSON.stringify(e) || String(e),
       );
     } finally {
       setLitertDownloading(false);
