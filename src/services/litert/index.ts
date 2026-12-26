@@ -303,6 +303,7 @@ export class LitertContext {
         parts,
         (event: StreamEvent) => {
           const text = typeof event?.text === 'string' ? event.text : '';
+          console.log('[LitertEvent]', event?.type, JSON.stringify(text).slice(0, 80));
           if (event?.type === 'thinking') {
             if (text) {
               reasoning += text;
