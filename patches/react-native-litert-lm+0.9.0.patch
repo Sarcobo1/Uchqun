@@ -1,3 +1,15 @@
+diff --git a/node_modules/react-native-litert-lm/android/build.gradle b/node_modules/react-native-litert-lm/android/build.gradle
+index 9e9e021..9cb9213 100644
+--- a/node_modules/react-native-litert-lm/android/build.gradle
++++ b/node_modules/react-native-litert-lm/android/build.gradle
+@@ -14,6 +14,7 @@ def packageJson = new groovy.json.JsonSlurper().parseText(file('../package.json'
+ def litertLmVersion = packageJson.litertLm.androidMavenVersion
+ 
+ android {
++    ndkVersion rootProject.ext.ndkVersion
+     namespace "dev.litert.litertlm"
+     // The app's compileSdk (React Native 0.88 / Expo SDK 58 use 37, and
+     // dependencies built with it require at least that), never below 36.
 diff --git a/node_modules/react-native-litert-lm/android/src/main/java/com/margelo/nitro/dev/litert/litertlm/HybridLiteRTLM.kt b/node_modules/react-native-litert-lm/android/src/main/java/com/margelo/nitro/dev/litert/litertlm/HybridLiteRTLM.kt
 index df247c8..7a7d205 100644
 --- a/node_modules/react-native-litert-lm/android/src/main/java/com/margelo/nitro/dev/litert/litertlm/HybridLiteRTLM.kt
