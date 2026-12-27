@@ -984,6 +984,7 @@ class ModelStore {
     // Register any .litertlm bundle sitting in the local folder that is not yet
     // in the model list (e.g. copied in manually or left over from a failed import).
     await this.registerOrphanedLitertModels();
+    console.log('[ModelStore] after orphan scan, models count:', this.models.length, 'hasLFM2.5:', this.models.some(m => (m.name||'').includes('LFM2.5')));
 
     // Check if we need to reload an auto-released model (for app restarts)
     this.checkAndReloadAutoReleasedModel();
@@ -5229,9 +5230,12 @@ class ModelStore {
       }
       const size = typeof entry.size === 'number' ? entry.size : 0;
       const baseName = entry.name.replace(/\.litertlm$/i, '');
+      const m = this.addLitertModel(filePath, baseName, size, undefined);
       runInAction(() => {
-        this.addLitertModel(filePath, baseName, size, undefined);
+        m.isDownloaded = true;
+        m.fullPath = filePath;
       });
+      console.log('[ModelStore] registered orphaned litert:', baseName, 'fullPath=', filePath);
     }
   };
 
