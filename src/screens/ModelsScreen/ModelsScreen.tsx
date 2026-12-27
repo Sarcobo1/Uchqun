@@ -582,7 +582,10 @@ export const ModelsScreen: React.FC<ModelsScreenProps> = observer(({route}) => {
     } catch (e) {
       Alert.alert(
         l10n.models.litert.importFailedTitle,
-        (e && typeof e === 'object' && 'message' in e && (e as {message?: unknown}).message)
+        e &&
+          typeof e === 'object' &&
+          'message' in e &&
+          (e as {message?: unknown}).message
           ? String((e as {message?: unknown}).message)
           : JSON.stringify(e) || String(e),
       );
