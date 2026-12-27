@@ -981,6 +981,10 @@ class ModelStore {
     // Load missing GGUF metadata for downloaded models (background, non-blocking)
     this.loadMissingGGUFMetadata();
 
+    // Register any .litertlm bundle sitting in the local folder that is not yet
+    // in the model list (e.g. copied in manually or left over from a failed import).
+    await this.registerOrphanedLitertModels();
+
     // Check if we need to reload an auto-released model (for app restarts)
     this.checkAndReloadAutoReleasedModel();
   };
@@ -5192,6 +5196,40 @@ class ModelStore {
       this.refreshDownloadStatuses();
     });
     return model;
+  };
+
+  /**
+   * Register any .litertlm bundle sitting in the local model folder that is not
+   * yet present in the model list. Covers manually copied bundles and bundles
+   * left behind by an interrupted import.
+   */
+  registerOrphanedLitertModels = async () => {
+    const permanentDir = `${RNFS.DocumentDirectoryPath}/models/local`;
+    let entries: RNFS.ReadDirItem[] = [];
+    try {
+      entries = await RNFS.readDir(permanentDir);
+    } catch (error) {
+      return;
+    }
+    for (const entry of entries) {
+      if (!entry.name.toLowerCase().endsWith('.litertlm')) {
+        continue;
+      }
+      const filePath = entry.path;
+      const alreadyRegistered = this.models.some(
+        m =>
+          (m.isLocal || m.origin === ModelOrigin.LOCAL) &&
+          m.fullPath === filePath,
+      );
+      if (alreadyRegistered) {
+        continue;
+      }
+      const size = typeof entry.size === 'number' ? entry.size : 0;
+      const baseName = entry.name.replace(/\.litertlm$/i, '');
+      runInAction(() => {
+        this.addLitertModel(filePath, baseName, size, undefined);
+      });
+    }
   };
 
   /**
