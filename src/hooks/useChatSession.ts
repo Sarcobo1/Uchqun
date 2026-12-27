@@ -1091,6 +1091,16 @@ async function applyEventToStore(
           reply: oneLine(reply).slice(0, 48),
         });
       }
+      await chatSessionStore.updateActiveStepFinal(
+        ctx.messageId,
+        ctx.sessionId,
+        {
+          content: stripControlTokens(finalResult.content ?? ''),
+          reasoningContent: stripControlTokens(
+            finalResult.reasoning_content ?? '',
+          ),
+        },
+      );
       await chatSessionStore.updateMessage(ctx.messageId, ctx.sessionId, {
         metadata: {
           timings,

@@ -1088,6 +1088,52 @@ class ChatSessionStore {
     }
   }
 
+  /**
+   * Replace the active step's text with the engine's final result. The stream
+   * can leave the answer empty (for example a reasoning block the service
+   * promotes to the answer at the end), so the final text is authoritative.
+   */
+  async updateActiveStepFinal(
+    id: string,
+    sessionId: string,
+    partial: Partial<AgentStep>,
+  ): Promise<void> {
+    this.flushStreamingUpdate();
+    const targetSessionId = sessionId || this.activeSessionId;
+    if (!targetSessionId) {
+      return;
+    }
+    const session = this.sessions.find(s => s.id === targetSessionId);
+    if (!session) {
+      return;
+    }
+    const index = session.messages.findIndex(msg => msg.id === id);
+    if (index < 0) {
+      return;
+    }
+    const message = session.messages[index];
+    if (message.type !== 'assistant_turn') {
+      return;
+    }
+    const turn = message as MessageType.AssistantTurn;
+    if (!turn.steps || turn.steps.length === 0) {
+      return;
+    }
+    let nextSteps: AgentStep[] = [];
+    runInAction(() => {
+      const lastIdx = turn.steps.length - 1;
+      const last = turn.steps[lastIdx];
+      const nextLast: AgentStep = {...last, ...partial};
+      nextSteps = [...turn.steps.slice(0, lastIdx), nextLast];
+      turn.steps = nextSteps;
+    });
+    try {
+      await chatSessionRepository.updateMessage(id, {steps: nextSteps});
+    } catch (error) {
+      console.error('Failed to persist final active step update:', error);
+    }
+  }
+
   async updateSessionCompletionSettings(settings: CompletionParams) {
     if (this.activeSessionId) {
       const session = this.sessions.find(s => s.id === this.activeSessionId);
