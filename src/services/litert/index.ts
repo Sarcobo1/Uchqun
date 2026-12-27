@@ -417,7 +417,6 @@ export class LitertContext {
           : Number(stats.tokensPerSecond) || undefined,
     });
 
-    console.log('[LitertResult]', 'contentLen', content.length, 'reasoningLen', reasoning.length, 'thinking', thinking, 'replyLen', (reply || '').length, 'rawLen', raw.length);
     return {
       text: content,
       content,
