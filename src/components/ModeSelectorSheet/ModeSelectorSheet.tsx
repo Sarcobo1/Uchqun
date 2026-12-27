@@ -5,7 +5,8 @@ import {observer} from 'mobx-react';
 
 import {Sheet} from '../Sheet';
 import {useTheme} from '../../hooks';
-import {modelStore} from '../../store';
+import {modelStore, serverStore} from '../../store';
+import {resolveReasoningCapability} from '../../utils/reasoningCapability';
 import {createStyles} from './styles';
 import {
   CameraIcon,
@@ -93,6 +94,13 @@ export const ModeSelectorSheet: React.FC<ModeSelectorSheetProps> = observer(
         mediaSupport.vision,
     );
 
+    // Models that do not reason cannot run the reasoning-based modes.
+    const reasoningCap = resolveReasoningCapability(
+      modelStore.activeModel,
+      serverStore.remoteReasoning,
+    );
+    const isReasoningSupported = reasoningCap.isReasoning !== 'no';
+
     const handleSelect = (mode: OpenLimiMode, disabled?: boolean) => {
       if (disabled) {
         return;
@@ -107,9 +115,14 @@ export const ModeSelectorSheet: React.FC<ModeSelectorSheetProps> = observer(
         <View style={styles.container}>
           {MODES.map(mode => {
             const isActive = selectedMode === mode.id;
-            const isDisabled = mode.id === 'omni' && !isOmniSupported;
+            const isReasoningMode = mode.id === 'thinking' || mode.id === 'code';
+            const isDisabled =
+              (mode.id === 'omni' && !isOmniSupported) ||
+              (isReasoningMode && !isReasoningSupported);
             const desc = isDisabled
-              ? "Model multimodalni qo'llab-quvvatlamaydi"
+              ? mode.id === 'omni'
+                ? "Model multimodalni qo'llab-quvvatlamaydi"
+                : "Bu model mulohaza (thinking) ni qo'llab-quvvatlamaydi"
               : mode.description;
 
             return (

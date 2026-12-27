@@ -4212,14 +4212,29 @@ class ModelStore {
         this.loadedModelBytes = model.size > 0 ? model.size : undefined;
         this.setActiveModel(model.id);
         this.pendingModelId = null;
-        model.supportsThinking = true;
-        model.reasoning = {
-          isReasoning: 'yes',
-          source: 'detected',
-          supportsEffort: false,
-          effortValues: [],
-          effortSource: 'none',
-        };
+        // LiteRT-LM bundles do not expose a thinking channel the way llama.cpp
+        // models do. The Qwen3.5-2B bundle shipped with Uchqun emits no thinking
+        // tags, so mark it non-reasoning; other bundles stay 'unknown' until a
+        // run actually produces reasoning (learn-from-stream flips to 'yes').
+        const isQwen35 = /qwen3\.5/i.test(model.name || '') || /qwen3\.5/i.test(model.filename || '');
+        if (isQwen35) {
+          model.reasoning = {
+            isReasoning: 'no',
+            source: 'detected',
+            supportsEffort: false,
+            effortValues: [],
+            effortSource: 'none',
+          };
+        } else if (!model.reasoning) {
+          model.reasoning = {
+            isReasoning: 'unknown',
+            source: 'unknown',
+            supportsEffort: false,
+            effortValues: [],
+            effortSource: 'none',
+          };
+        }
+        model.supportsThinking = model.reasoning?.isReasoning !== 'no';
       });
 
       return ctx;
@@ -5190,8 +5205,8 @@ class ModelStore {
       openPlus({});
       throw new Error('Plus required');
     }
-    const fileName = 'Qwen3.5-2B_int8_fp16_gpu_composite_v0200.litertlm';
-    const repoId = 'litert-community/Qwen3.5-2B';
+    const fileName = 'LFM2.5-1.2B-Thinking_int4_gpu.litertlm';
+    const repoId = 'litert-community/LFM2.5-1.2B-Thinking';
     const permanentDir = `${RNFS.DocumentDirectoryPath}/models/local`;
     if (!(await RNFS.exists(permanentDir))) {
       await RNFS.mkdir(permanentDir);
@@ -5241,12 +5256,25 @@ class ModelStore {
       throw error;
     }
     const info = await validateLitertModelFile(destPath);
-    return this.addLitertModel(
+    const model = this.addLitertModel(
       info.filePath,
-      'Qwen3.5 2B (LiteRT)',
+      'LFM2.5-1.2B-Thinking (LiteRT)',
       info.size,
       repoId,
     );
+    // LFM2.5-1.2B-Thinking declares a thought channel, so mark it as a
+    // reasoning model up front.
+    runInAction(() => {
+      model.reasoning = {
+        isReasoning: 'yes',
+        source: 'detected',
+        supportsEffort: false,
+        effortValues: [],
+        effortSource: 'none',
+      };
+      model.supportsThinking = true;
+    });
+    return model;
   };
 
   /**
