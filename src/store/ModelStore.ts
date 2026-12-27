@@ -5205,12 +5205,15 @@ class ModelStore {
    */
   registerOrphanedLitertModels = async () => {
     const permanentDir = `${RNFS.DocumentDirectoryPath}/models/local`;
+    console.log('[ModelStore] registerOrphanedLitertModels: scanning', permanentDir);
     let entries: RNFS.ReadDirItem[] = [];
     try {
       entries = await RNFS.readDir(permanentDir);
     } catch (error) {
+      console.warn('[ModelStore] registerOrphanedLitertModels: readDir failed', error);
       return;
     }
+    console.log('[ModelStore] registerOrphanedLitertModels: entries', entries.map(e => e.name));
     for (const entry of entries) {
       if (!entry.name.toLowerCase().endsWith('.litertlm')) {
         continue;
