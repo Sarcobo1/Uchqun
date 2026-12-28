@@ -1,7 +1,7 @@
 import React, {useContext, useEffect, useState} from 'react';
 import {View, TouchableOpacity, Platform} from 'react-native';
 
-import {Text, Chip, Tooltip, IconButton} from 'react-native-paper';
+import {Text, Chip, Tooltip} from 'react-native-paper';
 import {BottomSheetFlatList} from '@gorhom/bottom-sheet';
 
 import {ModelTypeTag, Sheet} from '../../../../components';
@@ -17,7 +17,6 @@ import {isPlusUnlocked, openPlus} from '../../../../services/plus/gate';
 import {HuggingFaceModel, ModelFile} from '../../../../utils/types';
 import {
   extractHFModelTitle,
-  formatBytes,
   formatNumber,
   L10nContext,
   timeAgo,
@@ -34,6 +33,58 @@ const LITERT_ENGINE = 'litert' as const;
 
 const isLitertFile = (filename: string): boolean =>
   filename.toLowerCase().endsWith('.litertlm');
+
+// Pick the `.litertlm` file that runs best on a phone, so the user does not
+// have to choose. Vendor-specific bundles (Tensor, Qualcomm), Mac GPU bundles
+// and the web build are skipped. Quantization order: int4 GPU, int4, int8 GPU,
+// then int8. Plain names beat experimental v0200/ekv variants.
+const pickLitertFile = (files: ModelFile[]): ModelFile | null => {
+  const score = (name: string): number => {
+    const n = name.toLowerCase();
+    if (
+      n.includes('google_tensor') ||
+      n.includes('qualcomm') ||
+      n.includes('sm8850') ||
+      n.includes('mac_gpu') ||
+      n.includes('web') ||
+      n.includes('emulator')
+    ) {
+      return -1;
+    }
+    let s = 0;
+    if (n.includes('int4_gpu')) {
+      s += 100;
+    } else if (n.includes('int4')) {
+      s += 90;
+    } else if (n.includes('int8_gpu')) {
+      s += 80;
+    } else if (n.includes('int8')) {
+      s += 70;
+    } else {
+      s += 10;
+    }
+    if (n.includes('v0200')) {
+      s -= 30;
+    }
+    if (n.includes('-vl_') || n.includes('-vl-')) {
+      s -= 20;
+    }
+    if (n.includes('ekv')) {
+      s -= 10;
+    }
+    if (n.includes('composite') || n.includes('fp16')) {
+      s -= 5;
+    }
+    return s;
+  };
+  const ranked = files
+    .map(file => ({file, score: score(file.rfilename || '')}))
+    .filter(item => item.score >= 0)
+    .sort(
+      (a, b) => b.score - a.score || (a.file.size ?? 0) - (b.file.size ?? 0),
+    );
+  return ranked.length > 0 ? ranked[0].file : null;
+};
 
 export const DetailsView = ({hfModel}: DetailsViewProps) => {
   const theme = useTheme();
@@ -62,15 +113,12 @@ export const DetailsView = ({hfModel}: DetailsViewProps) => {
   const [downloadProgress, setDownloadProgress] = useState(0);
   const [downloadError, setDownloadError] = useState<string | null>(null);
 
-  // LiteRT-LM bundles are single files, so each `.litertlm` row downloads on
-  // its own instead of the whole folder.
-  const [litertDownloadingFile, setLitertDownloadingFile] = useState<
-    string | null
-  >(null);
-  const [litertProgress, setLitertProgress] = useState<
-    Record<string, number>
-  >({});
-  const [litertErrors, setLitertErrors] = useState<Record<string, string>>({});
+  // LiteRT-LM models are single `.litertlm` files. The best file for a phone
+  // is picked automatically and downloaded with one button.
+  const litertFile = pickLitertFile(litertFiles);
+  const [isDownloadingLitert, setIsDownloadingLitert] = useState(false);
+  const [litertProgress, setLitertProgress] = useState(0);
+  const [litertError, setLitertError] = useState<string | null>(null);
 
   const alreadyDownloadedEngine =
     engineType !== null &&
@@ -78,38 +126,30 @@ export const DetailsView = ({hfModel}: DetailsViewProps) => {
       m => m.engine === engineType && m.repo === hfModel.id && m.isDownloaded,
     );
 
-  const isLitertDownloaded = (filename: string) =>
-    modelStore.models.some(
-      m =>
-        m.engine === LITERT_ENGINE &&
-        m.repo === hfModel.id &&
-        m.filename === filename &&
-        m.isDownloaded,
-    );
+  const isLitertDownloaded = modelStore.models.some(
+    m =>
+      m.engine === LITERT_ENGINE &&
+      m.repo === hfModel.id &&
+      m.isDownloaded &&
+      isLitertFile(m.filename || ''),
+  );
 
-  const handleDownloadLitertFile = async (file: ModelFile) => {
-    const filename = file.rfilename;
-    if (!filename || litertDownloadingFile) {
-      return;
-    }
-    if (isLitertDownloaded(filename)) {
+  const handleDownloadLitert = async () => {
+    const filename = litertFile?.rfilename;
+    if (!filename || isDownloadingLitert || isLitertDownloaded) {
       return;
     }
     if (!isPlusUnlocked()) {
       openPlus({
         onUnlocked: () => {
-          handleDownloadLitertFile(file);
+          handleDownloadLitert();
         },
       });
       return;
     }
-    setLitertDownloadingFile(filename);
-    setLitertProgress(prev => ({...prev, [filename]: 0}));
-    setLitertErrors(prev => {
-      const next = {...prev};
-      delete next[filename];
-      return next;
-    });
+    setIsDownloadingLitert(true);
+    setLitertProgress(0);
+    setLitertError(null);
     try {
       if (Platform.OS !== 'android') {
         throw new Error(l10n.models.litert.unsupported);
@@ -118,16 +158,13 @@ export const DetailsView = ({hfModel}: DetailsViewProps) => {
         hfModel.id,
         filename,
         progress => {
-          setLitertProgress(prev => ({...prev, [filename]: progress}));
+          setLitertProgress(progress);
         },
       );
     } catch (e) {
-      setLitertErrors(prev => ({
-        ...prev,
-        [filename]: e instanceof Error ? e.message : String(e),
-      }));
+      setLitertError(e instanceof Error ? e.message : String(e));
     } finally {
-      setLitertDownloadingFile(prev => (prev === filename ? null : prev));
+      setIsDownloadingLitert(false);
     }
   };
 
@@ -188,72 +225,6 @@ export const DetailsView = ({hfModel}: DetailsViewProps) => {
   const renderItem = ({item}: {item: ModelFile}) => (
     <ModelFileCard key={item.rfilename} modelFile={item} hfModel={hfModel} />
   );
-
-  const renderLitertFiles = () => {
-    if (litertFiles.length === 0) {
-      return null;
-    }
-    return (
-      <View style={{paddingHorizontal: 16, paddingBottom: 8}}>
-        {litertFiles.map(file => {
-          const filename = file.rfilename || '';
-          const downloaded = isLitertDownloaded(filename);
-          const downloading = litertDownloadingFile === filename;
-          const progress = litertProgress[filename] ?? 0;
-          const error = litertErrors[filename];
-          return (
-            <View
-              key={filename}
-              testID={`litert-file-card-${filename}`}
-              style={{
-                flexDirection: 'row',
-                alignItems: 'center',
-                padding: 12,
-                marginBottom: 8,
-                borderRadius: 8,
-                backgroundColor: theme.colors.surfaceVariant,
-              }}>
-              <View style={{flex: 1}}>
-                <Text
-                  variant="titleSmall"
-                  numberOfLines={1}
-                  ellipsizeMode="middle"
-                  testID={`litert-file-name-${filename}`}>
-                  {filename}
-                </Text>
-                {file.size ? (
-                  <Text variant="labelSmall">
-                    {formatBytes(file.size, 2, false, true)}
-                  </Text>
-                ) : null}
-                {downloading && (
-                  <Text variant="labelSmall">
-                    {`${l10n.models.litert.downloading} ${Math.round(
-                      progress,
-                    )}%`}
-                  </Text>
-                )}
-                {error ? (
-                  <Text
-                    variant="labelSmall"
-                    style={{color: theme.colors.error}}>
-                    {error}
-                  </Text>
-                ) : null}
-              </View>
-              <IconButton
-                testID={`litert-download-${filename}`}
-                icon={downloaded ? 'check-circle' : 'download-outline'}
-                size={22}
-                disabled={downloaded || !!litertDownloadingFile}
-                onPress={() => handleDownloadLitertFile(file)}
-              />
-            </View>
-          );
-        })}
-      </View>
-    );
-  };
 
   return (
     <View style={styles.content}>
@@ -335,10 +306,42 @@ export const DetailsView = ({hfModel}: DetailsViewProps) => {
         data={ggufFiles}
         keyExtractor={(item: ModelFile) => item.rfilename}
         renderItem={renderItem}
-        ListHeaderComponent={renderLitertFiles}
         renderScrollComponent={props => <Sheet.ScrollView {...props} />}
         contentContainerStyle={styles.list}
       />
+      {litertFile && (
+        <View style={{padding: 16}}>
+          <TouchableOpacity
+            testID="litert-download-button"
+            onPress={handleDownloadLitert}
+            disabled={isDownloadingLitert || isLitertDownloaded}
+            style={{
+              padding: 12,
+              backgroundColor: '#4CAF50',
+              borderRadius: 8,
+              alignItems: 'center',
+            }}>
+            {isDownloadingLitert ? (
+              <Text style={{color: '#fff', fontWeight: 'bold'}}>
+                {`${l10n.models.litert.downloading} ${Math.round(
+                  litertProgress,
+                )}%`}
+              </Text>
+            ) : isLitertDownloaded ? (
+              <Text style={{color: '#fff', fontWeight: 'bold'}}>
+                {l10n.models.litert.downloadedTitle}
+              </Text>
+            ) : (
+              <Text style={{color: '#fff', fontWeight: 'bold'}}>
+                {l10n.models.litert.download}
+              </Text>
+            )}
+          </TouchableOpacity>
+          {litertError ? (
+            <Text style={{color: 'red', marginTop: 8}}>{litertError}</Text>
+          ) : null}
+        </View>
+      )}
       {engineType && (
         <View style={{padding: 16}}>
           <TouchableOpacity

@@ -414,6 +414,7 @@
       "unsupported": "LiteRT-LM engine is not available on this device.",
       "importFailedTitle": "Could not add LiteRT-LM model",
       "importFailedMessage": "Choose a .litertlm model file.",
+      "download": "Download LiteRT model",
       "downloading": "Downloading LiteRT model...",
       "downloadedTitle": "LiteRT model is ready"
     },

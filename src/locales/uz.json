@@ -423,6 +423,7 @@
       "unsupported": "LiteRT-LM dvigateli bu qurilmada mavjud emas.",
       "importFailedTitle": "LiteRT-LM modelini qo'shib bo'lmadi",
       "importFailedMessage": "LiteRT-LM dvigateli ishga tushmadi.",
+      "download": "LiteRT modelini yuklab olish",
       "downloading": "LiteRT modeli yuklanmoqda...",
       "downloadedTitle": "LiteRT modeli tayyor"
     },
