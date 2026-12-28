@@ -65,7 +65,6 @@ import {
   importMlxModelDirectory,
   isMlxEngineAvailable,
 } from '../../services/mlx';
-import {isLitertEngineAvailable} from '../../services/litert';
 
 export type ModelCategory =
   | 'hammasi'
@@ -88,8 +87,6 @@ export const ModelsScreen: React.FC<ModelsScreenProps> = observer(({route}) => {
   const [refreshing, setRefreshing] = useState<boolean>(false);
   const [hfSearchVisible, setHFSearchVisible] = useState(false);
   const [isCopyingModel, setIsCopyingModel] = useState(false);
-  const [litertDownloading, setLitertDownloading] = useState(false);
-  const [litertProgress, setLitertProgress] = useState(0);
   const [isSearchingProjector, setIsSearchingProjector] = useState(false);
   const [selectedModel, setSelectedModel] = useState<Model | undefined>();
   const [settingsVisible, setSettingsVisible] = useState(false);
@@ -543,55 +540,6 @@ export const ModelsScreen: React.FC<ModelsScreenProps> = observer(({route}) => {
       );
     } finally {
       setIsCopyingModel(false);
-    }
-  };
-
-  const handleAddLitertModel = async () => {
-    if (litertDownloading) {
-      return;
-    }
-    if (!isPlusUnlocked()) {
-      openPlus({
-        onUnlocked: () => {
-          handleAddLitertModel();
-        },
-      });
-      return;
-    }
-    let engineAvailable = false;
-    let engineError = '';
-    try {
-      engineAvailable = await isLitertEngineAvailable();
-    } catch (e) {
-      engineError = e instanceof Error ? e.message : String(e);
-    }
-    if (!engineAvailable) {
-      Alert.alert(
-        l10n.models.litert.importFailedTitle,
-        engineError || l10n.models.litert.importFailedMessage,
-      );
-      return;
-    }
-    setLitertDownloading(true);
-    setLitertProgress(0);
-    try {
-      const model = await modelStore.downloadLitertQwen35(progress => {
-        setLitertProgress(Math.round(progress));
-      });
-      Alert.alert(l10n.models.litert.downloadedTitle, model.name);
-    } catch (e) {
-      Alert.alert(
-        l10n.models.litert.importFailedTitle,
-        e &&
-          typeof e === 'object' &&
-          'message' in e &&
-          (e as {message?: unknown}).message
-          ? String((e as {message?: unknown}).message)
-          : JSON.stringify(e) || String(e),
-      );
-    } finally {
-      setLitertDownloading(false);
-      setLitertProgress(0);
     }
   };
 
@@ -1699,19 +1647,11 @@ export const ModelsScreen: React.FC<ModelsScreenProps> = observer(({route}) => {
         duration={86400000}>
         {l10n.models.autoProjector.searching}
       </Snackbar>
-      <Snackbar
-        testID="litert-download-snackbar"
-        visible={litertDownloading}
-        onDismiss={() => {}}
-        duration={86400000}>
-        {`${l10n.models.litert.downloading} ${litertProgress}%`}
-      </Snackbar>
       <FABGroup
         onAddHFModel={() => setHFSearchVisible(true)}
         onAddLocalModel={handleAddLocalModel}
         onAddMnnModel={handleAddMnnModel}
         onAddMlxModel={handleAddMlxModel}
-        onAddLitertModel={handleAddLitertModel}
         onAddRemoteModel={handleAddRemoteModel}
         onManageServers={handleManageServers}
         hasServers={serverStore.servers.length > 0}

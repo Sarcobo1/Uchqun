@@ -11,8 +11,15 @@ const RE_GGUF_SHARD_FILE =
   /^(?<prefix>.*?)-(?<shard>\d{5})-of-(?<total>\d{5})\.gguf$/;
 
 // File extensions that make up a runnable model for one of the engines
-// Uchqun ships: GGUF (llama.cpp, free), MNN (Android, Plus) and MLX (iOS, Plus).
-const MODEL_FILE_EXTENSIONS = ['.gguf', '.mnn', '.weight', '.safetensors'];
+// Uchqun ships: GGUF (llama.cpp, free), MNN (Android, Plus), MLX (iOS, Plus)
+// and LiteRT-LM (Android, Plus).
+const MODEL_FILE_EXTENSIONS = [
+  '.gguf',
+  '.mnn',
+  '.weight',
+  '.safetensors',
+  '.litertlm',
+];
 
 const isModelFile = (filename: string): boolean => {
   const lower = filename.toLowerCase();

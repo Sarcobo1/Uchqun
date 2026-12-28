@@ -392,7 +392,9 @@
     "virtualRamOff": "Hech qachon",
     "virtualRamDetected": "Aniqlandi: {{kind}}, {{size}} gacha ishlatish mumkin",
     "virtualRamNone": "Bu telefonda mavjud emas",
-    "weightRepacking": "Og'irliklarni qayta qadoqlashni yoqish"
+    "weightRepacking": "Og'irliklarni qayta qadoqlashni yoqish",
+    "addRemoteModel": "Masofaviy model qo'shish",
+    "manageServers": "Serverlarni boshqarish"
   },
   "models": {
     "labels": {
@@ -408,7 +410,21 @@
     "buttons": {
       "addFromHuggingFace": "Hugging Face'dan qo'shish",
       "addLocalModel": "Lokal model qo'shish",
+      "addMnnModel": "MNN model qo'shish",
+      "addMlxModel": "MLX model qo'shish",
       "reset": "Tiklash"
+    },
+    "details": {
+      "title": "Mavjud model fayllari"
+    },
+    "litert": {
+      "label": "LiteRT",
+      "plusRequired": "LiteRT-LM dvigateli Uchqun Plus imkoniyati.",
+      "unsupported": "LiteRT-LM dvigateli bu qurilmada mavjud emas.",
+      "importFailedTitle": "LiteRT-LM modelini qo'shib bo'lmadi",
+      "importFailedMessage": "LiteRT-LM dvigateli ishga tushmadi.",
+      "downloading": "LiteRT modeli yuklanmoqda...",
+      "downloadedTitle": "LiteRT modeli tayyor"
     },
     "search": {
       "noResults": "Model topilmadi",

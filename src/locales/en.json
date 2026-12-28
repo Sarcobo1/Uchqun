@@ -391,7 +391,6 @@
       "addLocalModel": "Add Local Model",
       "addMnnModel": "Add MNN model",
       "addMlxModel": "Add MLX model",
-      "addLitertModel": "Download LiteRT model (Qwen3.5 2B)",
       "reset": "Reset"
     },
     "mnn": {
@@ -447,7 +446,7 @@
       "label": "Base Chat Template:"
     },
     "details": {
-      "title": "Available GGUF Files"
+      "title": "Available Model Files"
     },
     "modelFile": {
       "alerts": {

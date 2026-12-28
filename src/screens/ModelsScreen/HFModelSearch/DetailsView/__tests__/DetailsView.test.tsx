@@ -68,7 +68,7 @@ describe('DetailsView', () => {
       <DetailsView hfModel={mockHFModel1} />,
     );
 
-    expect(getByText('Available GGUF Files')).toBeDefined();
+    expect(getByText(l10n.en.models.details.title)).toBeDefined();
     // Check if file names are displayed using testIDs
     mockHFModel1.siblings.forEach(file => {
       expect(getByTestId(`model-file-card-${file.rfilename}`)).toBeDefined();

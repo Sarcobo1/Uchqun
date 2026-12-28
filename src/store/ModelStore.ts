@@ -5207,7 +5207,7 @@ class ModelStore {
   registerOrphanedLitertModels = async () => {
     const permanentDir = `${RNFS.DocumentDirectoryPath}/models/local`;
     console.log('[ModelStore] registerOrphanedLitertModels: scanning', permanentDir);
-    let entries: RNFS.ReadDirItem[] = [];
+    let entries: Array<{name: string; path: string; size?: number}> = [];
     try {
       entries = await RNFS.readDir(permanentDir);
     } catch (error) {
@@ -5240,18 +5240,18 @@ class ModelStore {
   };
 
   /**
-   * Download the Qwen3.5-2B LiteRT-LM GPU bundle from Hugging Face and register
-   * it as a model for the LiteRT-LM engine. Requires Uchqun Plus.
+   * Download a LiteRT-LM `.litertlm` bundle from Hugging Face and register it
+   * as a model for the LiteRT-LM engine. Requires Uchqun Plus.
    */
-  downloadLitertQwen35 = async (
+  downloadLitertModelFromHF = async (
+    repoId: string,
+    fileName: string,
     onProgress?: (progress: number) => void,
   ): Promise<Model> => {
     if (!isPlusUnlocked()) {
       openPlus({});
       throw new Error('Plus required');
     }
-    const fileName = 'LFM2.5-1.2B-Thinking_int4_gpu.litertlm';
-    const repoId = 'litert-community/LFM2.5-1.2B-Thinking';
     const permanentDir = `${RNFS.DocumentDirectoryPath}/models/local`;
     if (!(await RNFS.exists(permanentDir))) {
       await RNFS.mkdir(permanentDir);
@@ -5259,13 +5259,16 @@ class ModelStore {
     const destPath = `${permanentDir}/${fileName}`;
     const existing = this.models.find(
       m =>
-        m.engine === LITERT_ENGINE && m.isDownloaded && m.fullPath === destPath,
+        m.engine === LITERT_ENGINE &&
+        m.isDownloaded &&
+        m.fullPath === destPath &&
+        (!m.repo || m.repo === repoId),
     );
     if (existing && (await RNFS.exists(destPath))) {
       onProgress?.(100);
       return existing;
     }
-    const url = `https://huggingface.co/${repoId}/resolve/main/${fileName}`;
+    const url = urls.modelDownloadFile(repoId, fileName);
     const tempPath = `${destPath}.part`;
     const authToken = hfStore.shouldUseToken ? hfStore.hfToken : null;
     try {
@@ -5301,24 +5304,27 @@ class ModelStore {
       throw error;
     }
     const info = await validateLitertModelFile(destPath);
+    const baseName = fileName.replace(/\.litertlm$/i, '');
     const model = this.addLitertModel(
       info.filePath,
-      'LFM2.5-1.2B-Thinking (LiteRT)',
+      baseName,
       info.size,
       repoId,
     );
-    // LFM2.5-1.2B-Thinking declares a thought channel, so mark it as a
-    // reasoning model up front.
-    runInAction(() => {
-      model.reasoning = {
-        isReasoning: 'yes',
-        source: 'detected',
-        supportsEffort: false,
-        effortValues: [],
-        effortSource: 'none',
-      };
-      model.supportsThinking = true;
-    });
+    // Thinking bundles declare a thought channel, so mark them as reasoning
+    // models up front. Other bundles stay 'unknown' until the engine runs.
+    if (/thinking/i.test(baseName)) {
+      runInAction(() => {
+        model.reasoning = {
+          isReasoning: 'yes',
+          source: 'detected',
+          supportsEffort: false,
+          effortValues: [],
+          effortSource: 'none',
+        };
+        model.supportsThinking = true;
+      });
+    }
     return model;
   };
 
