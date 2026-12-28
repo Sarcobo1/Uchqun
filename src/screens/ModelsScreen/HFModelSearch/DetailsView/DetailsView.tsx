@@ -154,13 +154,20 @@ export const DetailsView = ({hfModel}: DetailsViewProps) => {
       if (Platform.OS !== 'android') {
         throw new Error(l10n.models.litert.unsupported);
       }
-      await modelStore.downloadLitertModelFromHF(
+      const downloadedModel = await modelStore.downloadLitertModelFromHF(
         hfModel.id,
         filename,
         progress => {
           setLitertProgress(progress);
         },
       );
+      // Make the freshly downloaded bundle immediately usable: load it as the
+      // active model so it works in any chat without a separate manual step.
+      try {
+        await modelStore.selectModel(downloadedModel);
+      } catch (loadErr) {
+        console.warn('[DetailsView] auto-load after download failed:', loadErr);
+      }
     } catch (e) {
       setLitertError(e instanceof Error ? e.message : String(e));
     } finally {

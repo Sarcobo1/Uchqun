@@ -304,6 +304,9 @@ export class LitertContext {
       reply = await this.llm.executeWithEvents(
         parts,
         (event: StreamEvent) => {
+          if (!this.active) {
+            return;
+          }
           const text = typeof event?.text === 'string' ? event.text : '';
           if (event?.type === 'thinking') {
             sawThinkingEvent = true;
@@ -432,7 +435,10 @@ export class LitertContext {
   }
 
   async stopCompletion(): Promise<void> {
-    if (this.released || !this.active) {
+    // Flip the active flag first so the streaming callback stops emitting
+    // chunks even before the native cancel lands (Android waits up to 2s).
+    this.active = false;
+    if (this.released) {
       return;
     }
     try {

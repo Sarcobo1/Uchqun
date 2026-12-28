@@ -1612,6 +1612,23 @@ class ModelStore {
     const filePath = await this.getModelFullPath(model);
     const exists = await RNFS.exists(filePath);
 
+    // LiteRT bundles: a failed exists() (container path change, permission,
+    // transient I/O) must not flip isDownloaded to false — the orphan scan
+    // re-anchors them and the file may still be present. Keep the last known
+    // state instead.
+    if (model.engine === LITERT_ENGINE) {
+      if (
+        exists &&
+        !downloadManager.isDownloading(model.id) &&
+        !model.isDownloaded
+      ) {
+        runInAction(() => {
+          model.isDownloaded = true;
+        });
+      }
+      return;
+    }
+
     // Don't mark as downloaded if currently downloading
     if (exists && !downloadManager.isDownloading(model.id)) {
       if (!model.isDownloaded) {
@@ -1663,6 +1680,12 @@ class ModelStore {
       this.models = this.models.filter(model => {
         // Keep all non-local models (preset and HF)
         if (!(model.isLocal || model.origin === ModelOrigin.LOCAL)) {
+          return true;
+        }
+        // LiteRT bundles are single files that may be re-discovered by the
+        // orphan scan; never prune them here, even if a transient file check
+        // reported them missing (container path change, permission, etc.).
+        if (model.engine === LITERT_ENGINE) {
           return true;
         }
         // For local models, isDownloaded==true means the file exists, otherwise
@@ -4220,7 +4243,9 @@ class ModelStore {
         // models do. The Qwen3.5-2B bundle shipped with Uchqun emits no thinking
         // tags, so mark it non-reasoning; other bundles stay 'unknown' until a
         // run actually produces reasoning (learn-from-stream flips to 'yes').
-        const isQwen35 = /qwen3\.5/i.test(model.name || '') || /qwen3\.5/i.test(model.filename || '');
+        const isQwen35 =
+          /qwen3\.5/i.test(model.name || '') ||
+          /qwen3\.5/i.test(model.filename || '');
         if (isQwen35) {
           model.reasoning = {
             isReasoning: 'no',
@@ -5208,7 +5233,7 @@ class ModelStore {
     let entries: Array<{name: string; path: string; size?: number}> = [];
     try {
       entries = await RNFS.readDir(permanentDir);
-    } catch (error) {
+    } catch {
       return;
     }
     for (const entry of entries) {
