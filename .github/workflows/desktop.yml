@@ -16,7 +16,7 @@ permissions:
 
 jobs:
   build-macos:
-    # Apple silicon runner: MLX Swift and the Metal toolchain need macOS 14+.
+    # Apple silicon runner: llama.cpp Metal and the nanoattention CLI need macOS.
     runs-on: macos-26
     timeout-minutes: 360
     steps:
@@ -74,7 +74,6 @@ jobs:
         env:
           UCHQUN_SMOKE_GGUF: .smoke-models/gguf/Qwen2.5-0.5B-Instruct-Q4_K_M.gguf
           UCHQUN_SMOKE_SMOLLM_GGUF: .smoke-models/gguf/SmolLM-135M-Instruct.Q4_K_M.gguf
-          UCHQUN_SMOKE_MLX_DIR: .smoke-models/mlx
           UCHQUN_SMOKE_VERBOSE: '1'
         run: node scripts/smoke-engines.mjs
 

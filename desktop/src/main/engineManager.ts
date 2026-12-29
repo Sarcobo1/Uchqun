@@ -19,7 +19,7 @@ import type {
 const ENV_BINARY_KEYS: Record<EngineId, string> = {
   llamacpp: 'UCHQUN_LLAMA_BIN',
   ikllamacpp: 'UCHQUN_IK_LLAMA_BIN',
-  mlx: 'UCHQUN_MLX_BIN',
+  nano: 'UCHQUN_NANO_BIN',
 };
 
 import {ENGINE_META} from '../shared/types';
@@ -43,9 +43,10 @@ export interface LoadModelOptions {
 interface Session {
   engineId: EngineId;
   model: ModelRecord;
-  port: number;
-  child: ChildProcess;
+  port?: number;
+  child?: ChildProcess;
   optionsKey: string;
+  ctxSize?: number;
 }
 
 const delay = (ms: number) => new Promise<void>(resolve => setTimeout(resolve, ms));
@@ -186,7 +187,7 @@ export class EngineManager {
 
   private unsupportedReason(engine: EngineMeta): string {
     return engine.appleSiliconOnly
-      ? 'MLX runs only on Apple silicon Macs.'
+      ? 'NanoAttention runs only on Apple silicon Macs with macOS 15 or later.'
       : `${engine.label} runs on macOS and Windows.`;
   }
 
@@ -240,9 +241,6 @@ export class EngineManager {
     options: Required<LoadModelOptions>,
   ): string[] {
     const hostArgs = ['--host', '127.0.0.1', '--port', String(port)];
-    if (engine.modelKind === 'mlx') {
-      return ['--model', model.path, ...hostArgs];
-    }
     return [
       '-m',
       model.path,
@@ -321,6 +319,19 @@ export class EngineManager {
     }
     if (this.session) {
       await this.unloadModel();
+    }
+
+    if (engine.id === 'nano') {
+      // NanoAttention is a CLI engine (nano run). No background server is started
+      // at load time; the model is validated and started on each chat request.
+      this.session = {
+        engineId: engine.id,
+        model: request.model,
+        optionsKey,
+        ctxSize: options.ctxSize,
+      };
+      this.appendLog(`[engine] ${engine.label} ready (CLI engine)`);
+      return this.getLoaded();
     }
 
     const port = await getFreePort();
@@ -404,7 +415,7 @@ export class EngineManager {
     this.activeAbort?.abort();
     const session = this.session;
     this.session = null;
-    if (session) {
+    if (session?.child) {
       await stopChild(session.child);
     }
     return {loaded: false};
@@ -421,6 +432,9 @@ export class EngineManager {
     const session = this.session;
     if (!session) {
       throw new Error('NO_MODEL: Load a model first.');
+    }
+    if (session.engineId === 'nano') {
+      return this.chatNano(session, request, onToken);
     }
     if (this.activeAbort) {
       throw new Error('BUSY: The model is already answering.');
@@ -520,6 +534,165 @@ export class EngineManager {
         this.activeAbort = null;
       }
     }
+  }
+
+  private async chatNano(
+    session: Session,
+    request: ChatRequest,
+    onToken: (text: string) => void,
+  ): Promise<ChatResult> {
+    if (this.activeAbort) {
+      throw new Error('BUSY: The model is already answering.');
+    }
+    const engine = ENGINE_META.find(item => item.id === session.engineId);
+    if (!engine) {
+      throw new Error(`ENGINE_UNAVAILABLE: Unknown engine ${session.engineId}.`);
+    }
+    const binaryPath = this.binaryPathFor(engine);
+    const system = request.messages
+      .filter(message => message.role === 'system')
+      .map(message => message.content)
+      .join('\n\n');
+    const dialogue = request.messages.filter(message => message.role !== 'system');
+    const prompt =
+      dialogue.length === 1 && dialogue[0].role === 'user'
+        ? dialogue[0].content
+        : dialogue
+            .map(
+              message =>
+                `${message.role === 'user' ? 'User' : 'Assistant'}: ${message.content}`,
+            )
+            .join('\n');
+    if (!prompt) {
+      throw new Error('INVALID_REQUEST: There is nothing to send.');
+    }
+    const args = [
+      'run',
+      session.model.path,
+      '--stats',
+      '--context',
+      String(session.ctxSize ?? 4096),
+      '--max-tokens',
+      String(request.params.maxTokens),
+      '--temperature',
+      String(request.params.temperature),
+      '--top-p',
+      String(request.params.topP),
+      '--top-k',
+      String(request.params.topK),
+    ];
+    if (system) {
+      args.push('--system', system);
+    }
+
+    const useNode = isJsScript(binaryPath);
+    const command = useNode ? process.execPath : binaryPath;
+    const spawnArgs = useNode ? [binaryPath, ...args] : args;
+    const controller = new AbortController();
+    this.activeAbort = controller;
+    this.appendLog(`[engine] starting ${engine.label}: ${command} ${spawnArgs.join(' ')}`);
+    return new Promise<ChatResult>((resolve, reject) => {
+      const child = spawn(command, spawnArgs, {
+        cwd: path.dirname(binaryPath),
+        env: this.env,
+        stdio: ['pipe', 'pipe', 'pipe'],
+      });
+      let fullText = '';
+      let stderrTail = '';
+      let spawnError: Error | null = null;
+      let settled = false;
+      const finish = (fn: () => void) => {
+        if (settled) {
+          return;
+        }
+        settled = true;
+        controller.signal.removeEventListener('abort', killChild);
+        if (this.activeAbort === controller) {
+          this.activeAbort = null;
+        }
+        fn();
+      };
+      const killChild = () => {
+        if (child.exitCode !== null) {
+          return;
+        }
+        try {
+          child.kill('SIGTERM');
+        } catch {
+          // already gone
+        }
+        setTimeout(() => {
+          if (child.exitCode === null) {
+            try {
+              child.kill('SIGKILL');
+            } catch {
+              // already gone
+            }
+          }
+        }, 1500).unref?.();
+      };
+      controller.signal.addEventListener('abort', killChild);
+      child.on('error', error => {
+        spawnError = error;
+        this.appendLog(`[engine] spawn error: ${error.message}`);
+      });
+      child.stdout?.on('data', (chunk: Buffer) => {
+        const text = chunk.toString('utf8');
+        if (text) {
+          fullText += text;
+          onToken(text);
+        }
+      });
+      child.stderr?.on('data', (chunk: Buffer) => {
+        for (const line of chunk.toString('utf8').split('\n')) {
+          const trimmed = line.replace(/\r$/, '');
+          this.appendLog(trimmed);
+          if (trimmed) {
+            stderrTail = `${stderrTail}${trimmed}\n`.slice(-4000);
+          }
+        }
+      });
+      child.on('close', (code, signal) => {
+        if (spawnError) {
+          finish(() =>
+            reject(
+              new Error(
+                `ENGINE_UNAVAILABLE: Could not start ${engine.label}: ${spawnError?.message}`,
+              ),
+            ),
+          );
+          return;
+        }
+        if (controller.signal.aborted) {
+          finish(() => resolve({text: fullText, finishReason: 'stopped'}));
+          return;
+        }
+        if (code !== 0) {
+          finish(() =>
+            reject(
+              new Error(
+                `ENGINE_ERROR: ${engine.label} exited with code ${
+                  code ?? signal
+                }.\n${stderrTail}`.trim(),
+              ),
+            ),
+          );
+          return;
+        }
+        const stopMatch = /stop:\s*(\S+)/.exec(stderrTail);
+        finish(() =>
+          resolve({
+            text: fullText,
+            finishReason:
+              stopMatch && /stopped/i.test(stopMatch[1]) ? 'stopped' : 'stop',
+          }),
+        );
+      });
+      child.stdin?.on('error', () => {
+        // child may close stdin early
+      });
+      child.stdin?.end(prompt);
+    });
   }
 
   async dispose(): Promise<void> {

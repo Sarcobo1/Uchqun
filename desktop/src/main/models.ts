@@ -69,6 +69,19 @@ export const validateGGUFFile = (filePath: string): ValidateResult => {
   }
 };
 
+// Model families that the nanoattention engine can load from an MLX checkpoint
+// folder. Source: justrach/nanoattention v0.3.92 src/mega/frontend.zig.
+export const NANO_SUPPORTED_MODEL_TYPES = [
+  'lfm3',
+  'lfm2',
+  'qwen3_5',
+  'qwen3_5_text',
+  'qwen4_moe',
+  'qwen4_moe_text',
+  'nanbeige',
+  'inkling2_loop',
+] as const;
+
 export const validateMLXDirectory = (dirPath: string): ValidateResult => {
   try {
     if (!existsSync(dirPath)) {
@@ -96,6 +109,16 @@ export const validateMLXDirectory = (dirPath: string): ValidateResult => {
       return {
         ok: false,
         error: 'config.json has no model_type (MLX model format).',
+      };
+    }
+    if (
+      !(NANO_SUPPORTED_MODEL_TYPES as readonly string[]).includes(modelType)
+    ) {
+      return {
+        ok: false,
+        error: `NanoAttention does not support model_type "${modelType}". Supported: ${NANO_SUPPORTED_MODEL_TYPES.join(
+          ', ',
+        )}.`,
       };
     }
     const names = readdirSync(dirPath).map(name => name.toLowerCase());

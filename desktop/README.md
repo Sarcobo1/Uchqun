@@ -11,13 +11,20 @@ process.
 | --- | --- | --- | --- | --- |
 | `llama.cpp` (`llama-server`) | Free | Windows, macOS | GGUF file | Built from llama.cpp tag `b11960`. Metal on macOS (`-ngl 99`), CPU on Windows. |
 | `ik_llama.cpp` (`ik-llama-server`) | Plus | Windows, macOS | GGUF file | Built from commit `89bba35c8841618502b2be8273fb5265b405aca1`. Default `-ngl 0` (optimized CPU kernels) on both platforms. |
-| `MLX` (`mlx-server`) | Plus | Apple silicon Macs only | MLX model folder | Swift executable using `mlx-swift-lm 3.33.0`. |
+| `NanoAttention` (`nano`) | Plus | Apple silicon Macs, macOS 15+ | MLX model folder | Prebuilt CLI from `justrach/nanoattention` v0.3.92 (Zig + Metal). Replaces the old `mlx-server` helper. |
 
 On Windows the engine binaries are `llama-server.exe` and `ik-llama-server.exe`.
-On macOS they are `llama-server`, `ik-llama-server` and `mlx-server`.
+On macOS they are `llama-server`, `ik-llama-server` and `nano`.
 
 Common flags for GGUF engines: `-m <model> --host 127.0.0.1 --port <free> -c 4096 -t <threads> -ngl <layers> --jinja -a uchqun-local`.
-MLX helper: `--model <dir> --host 127.0.0.1 --port <port>`.
+NanoAttention is a CLI engine, not an HTTP server. Each chat runs
+`nano run <model-dir> --stats --context <ctx> --max-tokens <n> --temperature <t> --top-p <p> --top-k <k> [--system <text>]`
+with the prompt on standard input and streams reply text from standard output.
+It reads MLX checkpoint folders, but only these `model_type` families:
+`lfm3`, `lfm2`, `qwen3_5`, `qwen3_5_text`, `qwen4_moe`, `qwen4_moe_text`, `nanbeige`, `inkling2_loop`.
+Other MLX models (for example SmolLM or Qwen2.5) are rejected when added.
+NanoAttention loads the model for each message (one process per chat request),
+so the first token is slower than a resident server.
 
 The app polls `GET /health` until the engine is ready (up to 180 s), then sends
 chat requests to `POST /v1/chat/completions` with `stream: true` and forwards
@@ -25,7 +32,7 @@ SSE tokens to the renderer.
 
 ## Plus gating
 
-- `ikllamacpp` and `mlx` are Plus engines.
+- `ikllamacpp` and `nano` are Plus engines.
 - License keys are Ed25519-signed: `base64url(payloadJSON).base64url(signature)`,
   payload `{v: 1, email, plan: "plus", exp?: ISO date}`.
 - The public key is loaded from `UCHQUN_PLUS_PUBLIC_KEY` or
@@ -41,8 +48,8 @@ See `config/README.md` for key generation and signing commands.
 
 - Windows 10/11 x64 with Visual Studio 2022 (C++ workload), CMake and Git to
   build the native engines
-- macOS 14+ on Apple silicon (arm64) with Xcode and the Metal toolchain to build
-  the native engines and the macOS package
+- macOS 15+ on Apple silicon (arm64) with Xcode and the Metal toolchain to build
+  the native engines and the macOS package (the NanoAttention binary needs macOS 15+)
 - Node.js 22+ and Yarn 1.x
 
 ## Build engines
@@ -64,10 +71,9 @@ macOS (Apple silicon):
 bash desktop/engines/build-engines.sh
 ```
 
-This writes `llama-server`, `ik-llama-server`, `mlx-server` and the
-`mlx-swift_Cmlx.bundle` Metal resources into `desktop/resources/engines/`.
-`engines/mlx` is built with `xcodebuild` because plain `swift build` does not
-compile the Metal shaders that mlx-swift needs at runtime.
+This writes `llama-server`, `ik-llama-server` and `nano` into
+`desktop/resources/engines/`. `nano` is the prebuilt NanoAttention v0.3.92
+release binary, downloaded from GitHub (`nano-aarch64-macos.tar.gz`).
 
 ## Develop, test, package
 

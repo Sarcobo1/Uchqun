@@ -212,8 +212,8 @@ const renderEngines = (): void => {
       warn = true;
     } else if (engine.id === 'ikllamacpp') {
       note = 'Plus engine for GGUF models. CPU tuned; GPU layers default to 0.';
-    } else if (engine.id === 'mlx') {
-      note = 'Plus engine for MLX model folders on Apple silicon.';
+    } else if (engine.id === 'nano') {
+      note = 'Plus engine for MLX model folders on Apple silicon (nanoattention).';
     }
     card.appendChild(mk('div', `engine-note${warn ? ' warn' : ''}`, note));
     card.addEventListener('click', () => {
@@ -237,7 +237,7 @@ const renderModels = (): void => {
       mk(
         'div',
         'model-empty',
-        'No models yet. Add a .gguf file for llama.cpp, or (on Apple silicon) an MLX model folder.',
+        'No models yet. Add a .gguf file for llama.cpp, or (on Apple silicon) an MLX model folder for NanoAttention.',
       ),
     );
     return;
@@ -306,7 +306,9 @@ const renderChatHeader = (): void => {
     const loadedModel = appState.models.find(m => m.id === loaded.modelId);
     const loadedEngine = appState.engines.find(e => e.id === loaded.engineId);
     activeTitleEl.textContent = loadedModel?.name ?? 'Loaded model';
-    engineNoteEl.textContent = `${loadedEngine?.label ?? loaded.engineId} · localhost:${loaded.port}`;
+    engineNoteEl.textContent = loaded.port
+      ? `${loadedEngine?.label ?? loaded.engineId} · localhost:${loaded.port}`
+      : `${loadedEngine?.label ?? loaded.engineId} · local`;
     return;
   }
   activeTitleEl.textContent = 'No model loaded';
@@ -470,7 +472,7 @@ const renderPlusModal = (upsellMessage?: string): void => {
   const intro = mk(
     'p',
     undefined,
-    'Uchqun Plus unlocks the ik_llama.cpp engine for GGUF models and the MLX engine for Apple silicon. Free llama.cpp stays free forever.',
+    'Uchqun Plus unlocks the ik_llama.cpp engine for GGUF models and the NanoAttention engine for MLX model folders on Apple silicon. Free llama.cpp stays free forever.',
   );
   modalBodyEl.appendChild(intro);
   if (upsellMessage) {

@@ -58,7 +58,7 @@ if (-not (Test-Path (Join-Path $LlamaSrc '.git'))) {
   git clone --depth 1 --branch $LlamaTag https://github.com/ggml-org/llama.cpp.git $LlamaSrc
 }
 $LlamaBuild = Join-Path $LlamaSrc 'build'
-cmake -S $LlamaSrc -B $LlamaBuild -G 'Visual Studio 17 2022' -A x64 @CommonServerFlags `
+cmake -S $LlamaSrc -B $LlamaBuild -A x64 @CommonServerFlags `
   -DLLAMA_OPENSSL=OFF -DLLAMA_BUILD_EXAMPLES=OFF -DLLAMA_BUILD_TOOLS=ON `
   -DLLAMA_BUILD_UI=OFF -DLLAMA_USE_PREBUILT_UI=OFF
 cmake --build $LlamaBuild --config Release --target llama-server --parallel $Jobs
@@ -73,7 +73,7 @@ if (-not (Test-Path (Join-Path $IkSrc '.git'))) {
 git -C $IkSrc fetch --depth 1 origin $IkCommit
 git -C $IkSrc checkout --detach FETCH_HEAD
 $IkBuild = Join-Path $IkSrc 'build'
-cmake -S $IkSrc -B $IkBuild -G 'Visual Studio 17 2022' -A x64 @CommonServerFlags `
+cmake -S $IkSrc -B $IkBuild -A x64 @CommonServerFlags `
   -DLLAMA_BUILD_EXAMPLES=ON
 cmake --build $IkBuild --config Release --target llama-server --parallel $Jobs
 $IkBin = Find-EngineBinary -BuildDir $IkBuild -Name 'llama-server.exe'

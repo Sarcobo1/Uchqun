@@ -1,4 +1,4 @@
-export type EngineId = 'llamacpp' | 'ikllamacpp' | 'mlx';
+export type EngineId = 'llamacpp' | 'ikllamacpp' | 'nano';
 
 export type ModelKind = 'gguf' | 'mlx';
 
@@ -30,13 +30,13 @@ export const ENGINE_META: readonly EngineMeta[] = [
     binaryName: 'ik-llama-server',
   },
   {
-    id: 'mlx',
-    label: 'MLX',
-    tagline: 'Plus engine for MLX models on Apple silicon.',
+    id: 'nano',
+    label: 'NanoAttention',
+    tagline: 'Plus engine for MLX model folders on Apple silicon (nanoattention).',
     premium: true,
     modelKind: 'mlx',
     appleSiliconOnly: true,
-    binaryName: 'mlx-server',
+    binaryName: 'nano',
   },
 ];
 

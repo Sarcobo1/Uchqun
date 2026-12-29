@@ -34,7 +34,7 @@ const makeMLXDir = (dir, name = 'mlx-model') => {
   mkdirSync(modelDir, {recursive: true});
   writeFileSync(
     path.join(modelDir, 'config.json'),
-    JSON.stringify({model_type: 'llama', hidden_size: 64}),
+    JSON.stringify({model_type: 'lfm3', hidden_size: 64}),
   );
   writeFileSync(path.join(modelDir, 'model.safetensors'), 'weights');
   writeFileSync(path.join(modelDir, 'tokenizer.json'), '{}');
@@ -88,7 +88,7 @@ test('validateMLXDirectory checks config, weights and tokenizer files', t => {
   mkdirSync(noWeights);
   writeFileSync(
     path.join(noWeights, 'config.json'),
-    JSON.stringify({model_type: 'llama'}),
+    JSON.stringify({model_type: 'lfm3'}),
   );
   writeFileSync(path.join(noWeights, 'tokenizer.json'), '{}');
   assert.match(validateMLXDirectory(noWeights).error, /safetensors/);
@@ -97,7 +97,7 @@ test('validateMLXDirectory checks config, weights and tokenizer files', t => {
   mkdirSync(noTokenizer);
   writeFileSync(
     path.join(noTokenizer, 'config.json'),
-    JSON.stringify({model_type: 'llama'}),
+    JSON.stringify({model_type: 'lfm3'}),
   );
   writeFileSync(path.join(noTokenizer, 'model.safetensors'), 'weights');
   assert.match(validateMLXDirectory(noTokenizer).error, /tokenizer/);
@@ -108,8 +108,15 @@ test('validateMLXDirectory checks config, weights and tokenizer files', t => {
   const result = validateMLXDirectory(valid);
   assert.equal(result.ok, true);
   assert.equal(result.name, 'good-mlx');
-  assert.equal(result.modelType, 'llama');
+  assert.equal(result.modelType, 'lfm3');
   assert.ok(result.size > 0);
+
+  const unsupportedType = makeMLXDir(dir, 'unsupported-type');
+  writeFileSync(
+    path.join(unsupportedType, 'config.json'),
+    JSON.stringify({model_type: 'llama'}),
+  );
+  assert.match(validateMLXDirectory(unsupportedType).error, /NanoAttention/);
 
   const altTokenizer = makeMLXDir(dir, 'tokenizer-config');
   rmSync(path.join(altTokenizer, 'tokenizer.json'));
@@ -141,7 +148,7 @@ test('ModelStore adds, deduplicates, removes and persists models', t => {
 
   const mlxRecord = store.add(mlxDir, 'mlx');
   assert.equal(mlxRecord.kind, 'mlx');
-  assert.equal(mlxRecord.modelType, 'llama');
+  assert.equal(mlxRecord.modelType, 'lfm3');
   assert.equal(store.list().length, 2);
   assert.equal(store.get(ggufRecord.id).name, 'tiny');
 

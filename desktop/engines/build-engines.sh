@@ -2,7 +2,10 @@
 # Builds the three macOS (Apple silicon) local engines used by Uchqun:
 #   llama-server      llama.cpp (free tier, GGUF)
 #   ik-llama-server   ik_llama.cpp (Plus tier, GGUF)
-#   mlx-server        Swift MLX HTTP helper (Plus tier, MLX model folders)
+#   nano              NanoAttention CLI, prebuilt v0.3.92 (Plus tier, MLX folders)
+#
+# NanoAttention is downloaded from its GitHub release (Apple silicon, macOS 15+).
+# It replaces the old Swift MLX helper (mlx-server).
 #
 # Run on an Apple silicon Mac with Xcode (Metal toolchain) and CMake installed.
 set -euo pipefail
@@ -17,6 +20,7 @@ OUTPUT_DIR="${UCHQUN_ENGINE_OUTPUT:-$SCRIPT_DIR/../resources/engines}"
 WORK_DIR="${UCHQUN_ENGINE_WORK:-${TMPDIR:-/tmp}/uchqun-engines-build}"
 LLAMA_TAG="${LLAMA_CPP_TAG:-b11960}"
 IK_COMMIT="${IK_LLAMA_CPP_COMMIT:-89bba35c8841618502b2be8273fb5265b405aca1}"
+NANO_TAG="${NANOATTENTION_TAG:-v0.3.92}"
 JOBS="$(sysctl -n hw.ncpu 2>/dev/null || echo 4)"
 ARCH="$(uname -m)"
 DEPLOYMENT_TARGET="${MACOSX_DEPLOYMENT_TARGET:-14.0}"
@@ -25,7 +29,7 @@ if [[ "$ARCH" != "arm64" ]]; then
   echo "error: engines must be built on Apple silicon (uname -m = $ARCH)." >&2
   exit 1
 fi
-for tool in cmake git xcodebuild xcrun; do
+for tool in cmake git xcrun; do
   if ! command -v "$tool" >/dev/null 2>&1; then
     echo "error: $tool is required. Install Xcode and CMake first." >&2
     exit 1
@@ -108,40 +112,26 @@ IK_BIN="$(find_binary "$IK_BUILD" llama-server)"
 install -m 0755 "$IK_BIN" "$OUTPUT_DIR/ik-llama-server"
 copy_metallibs "$IK_BUILD"
 
-echo "==> Building MLX Swift helper (Plus engine)"
-MLX_DERIVED="$WORK_DIR/mlx-derived"
-(
-  cd "$SCRIPT_DIR/mlx"
-  xcodebuild \
-    -scheme mlx-server \
-    -configuration Release \
-    -destination 'platform=macOS,arch=arm64' \
-    -derivedDataPath "$MLX_DERIVED" \
-    -skipPackagePluginValidation \
-    -skipMacroValidation \
-    build
-)
-MLX_PRODUCTS="$MLX_DERIVED/Build/Products/Release"
-if [[ ! -x "$MLX_PRODUCTS/mlx-server" ]]; then
-  MLX_FOUND="$(find "$MLX_DERIVED/Build/Products" -type f -name mlx-server | head -n 1 || true)"
-  if [[ -n "$MLX_FOUND" ]]; then
-    MLX_PRODUCTS="$(dirname "$MLX_FOUND")"
-  fi
+echo "==> Downloading NanoAttention $NANO_TAG (Plus engine, prebuilt CLI)"
+NANO_ARCHIVE="$WORK_DIR/nano-$NANO_TAG.tar.gz"
+NANO_EXTRACT="$WORK_DIR/nano-$NANO_TAG"
+if [[ ! -s "$NANO_ARCHIVE" ]]; then
+  curl -fL --retry 4 --retry-delay 2 --retry-all-errors \
+    -o "$NANO_ARCHIVE" \
+    "https://github.com/justrach/nanoattention/releases/download/$NANO_TAG/nano-aarch64-macos.tar.gz"
 fi
-if [[ ! -x "$MLX_PRODUCTS/mlx-server" ]]; then
-  echo "error: mlx-server was not built in $MLX_DERIVED" >&2
+rm -rf "$NANO_EXTRACT"
+mkdir -p "$NANO_EXTRACT"
+tar -xzf "$NANO_ARCHIVE" -C "$NANO_EXTRACT"
+NANO_BIN="$(find "$NANO_EXTRACT" -type f -name nano | head -n 1 || true)"
+if [[ -z "$NANO_BIN" ]]; then
+  echo "error: nano binary was not found in $NANO_ARCHIVE" >&2
   exit 1
 fi
-install -m 0755 "$MLX_PRODUCTS/mlx-server" "$OUTPUT_DIR/mlx-server"
-# mlx-swift looks up its Metal library (default.metallib) inside the resource
-# bundle that sits next to the executable, so ship it in the engine folder.
-find "$MLX_PRODUCTS" -maxdepth 1 -type d -name '*.bundle' -print0 | while IFS= read -r -d '' bundle; do
-  rm -rf "$OUTPUT_DIR/$(basename "$bundle")"
-  cp -R "$bundle" "$OUTPUT_DIR/"
-done
+install -m 0755 "$NANO_BIN" "$OUTPUT_DIR/nano"
 
 echo "==> Verifying engine binaries"
-for name in llama-server ik-llama-server mlx-server; do
+for name in llama-server ik-llama-server nano; do
   if [[ ! -x "$OUTPUT_DIR/$name" ]]; then
     echo "error: missing built binary $OUTPUT_DIR/$name" >&2
     exit 1
@@ -149,6 +139,6 @@ for name in llama-server ik-llama-server mlx-server; do
 done
 "$OUTPUT_DIR/llama-server" --version || true
 "$OUTPUT_DIR/ik-llama-server" --version || true
-"$OUTPUT_DIR/mlx-server" --version
+"$OUTPUT_DIR/nano" --version || true
 printf '==> Engines ready in %s\n' "$OUTPUT_DIR"
 ls -lh "$OUTPUT_DIR"

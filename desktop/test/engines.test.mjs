@@ -18,6 +18,7 @@ const {EngineManager} = require('../dist/main/engineManager.js');
 
 const testDir = path.dirname(fileURLToPath(import.meta.url));
 const fakeScript = path.join(testDir, 'fake-engine-server.mjs');
+const fakeNanoScript = path.join(testDir, 'fake-nano.mjs');
 
 const PARAMS = {temperature: 0.5, topP: 0.9, topK: 30, maxTokens: 256};
 const USER_MESSAGE = [{role: 'user', content: 'hi'}];
@@ -33,7 +34,7 @@ const makeHarness = t => {
   mkdirSync(mlxDir);
   writeFileSync(
     path.join(mlxDir, 'config.json'),
-    JSON.stringify({model_type: 'llama'}),
+    JSON.stringify({model_type: 'lfm3'}),
   );
   writeFileSync(path.join(mlxDir, 'model.safetensors'), 'fake');
   writeFileSync(path.join(mlxDir, 'tokenizer.json'), '{}');
@@ -78,7 +79,7 @@ const makeHarness = t => {
     delete env.FAKE_ENGINE_MODE;
     delete env.UCHQUN_LLAMA_BIN;
     delete env.UCHQUN_IK_LLAMA_BIN;
-    delete env.UCHQUN_MLX_BIN;
+    delete env.UCHQUN_NANO_BIN;
     Object.assign(
       env,
       options.noBinaryOverride
@@ -86,7 +87,7 @@ const makeHarness = t => {
         : {
             UCHQUN_LLAMA_BIN: fakeScript,
             UCHQUN_IK_LLAMA_BIN: fakeScript,
-            UCHQUN_MLX_BIN: fakeScript,
+            UCHQUN_NANO_BIN: fakeNanoScript,
           },
       {
         FAKE_ENGINE_ARGS_FILE: harness.argsFile,
@@ -119,21 +120,21 @@ test('listEngines reports gating, support and binary availability', t => {
   const free = manager.listEngines(false);
   const llama = free.find(engine => engine.id === 'llamacpp');
   const ik = free.find(engine => engine.id === 'ikllamacpp');
-  const mlx = free.find(engine => engine.id === 'mlx');
+  const nano = free.find(engine => engine.id === 'nano');
 
   assert.equal(llama.supported, true);
   assert.equal(llama.available, true);
   assert.equal(llama.locked, false);
   assert.equal(ik.locked, true);
   assert.equal(ik.available, true);
-  assert.equal(mlx.locked, true);
-  assert.equal(mlx.supported, false);
-  assert.equal(mlx.available, false);
-  assert.match(mlx.reason, /Apple silicon/);
+  assert.equal(nano.locked, true);
+  assert.equal(nano.supported, false);
+  assert.equal(nano.available, false);
+  assert.match(nano.reason, /Apple silicon/);
 
   const plus = manager.listEngines(true);
   assert.equal(plus.find(engine => engine.id === 'ikllamacpp').locked, false);
-  assert.equal(plus.find(engine => engine.id === 'mlx').locked, false);
+  assert.equal(plus.find(engine => engine.id === 'nano').locked, false);
 
   const noBinary = h.create({
     platform: 'darwin',
@@ -162,14 +163,14 @@ test('Windows uses .exe engine binaries and Linux is unsupported', t => {
   assert.match(winLlama.binaryPath, /llama-server\.exe$/);
   assert.match(winIk.binaryPath, /ik-llama-server\.exe$/);
   assert.equal(
-    windows.listEngines(false).find(engine => engine.id === 'mlx').supported,
+    windows.listEngines(false).find(engine => engine.id === 'nano').supported,
     false,
   );
 
   const linux = h.create({platform: 'linux', arch: 'x64'});
   for (const engine of linux.listEngines(false)) {
     assert.equal(engine.supported, false);
-    if (engine.id === 'mlx') {
+    if (engine.id === 'nano') {
       assert.match(engine.reason, /Apple silicon/);
     } else {
       assert.match(engine.reason, /macOS and Windows/);
@@ -187,7 +188,7 @@ test('loadModel rejects Plus engines with PLUS_REQUIRED when locked', async t =>
     /PLUS_REQUIRED/,
   );
   await assert.rejects(
-    () => manager.loadModel({engineId: 'mlx', model: h.mlxModel}),
+    () => manager.loadModel({engineId: 'nano', model: h.mlxModel}),
     /PLUS_REQUIRED/,
   );
   assert.equal(existsSync(h.argsFile), false);
@@ -203,7 +204,7 @@ test('loadModel enforces model kind, platform and binary checks', async t => {
     /MODEL_MISMATCH/,
   );
   await assert.rejects(
-    () => manager.loadModel({engineId: 'mlx', model: h.ggufModel}),
+    () => manager.loadModel({engineId: 'nano', model: h.ggufModel}),
     /MODEL_MISMATCH/,
   );
   await assert.rejects(
@@ -218,7 +219,7 @@ test('loadModel enforces model kind, platform and binary checks', async t => {
     canUseEngine: () => true,
   });
   await assert.rejects(
-    () => notApple.loadModel({engineId: 'mlx', model: h.mlxModel}),
+    () => notApple.loadModel({engineId: 'nano', model: h.mlxModel}),
     /Apple silicon/,
   );
 
@@ -292,7 +293,7 @@ test('llama.cpp free engine starts, streams tokens and records request', async t
   );
 });
 
-test('ik_llama.cpp uses CPU by default (-ngl 0) and MLX uses --model only', async t => {
+test('ik_llama.cpp uses CPU by default (-ngl 0) and NanoAttention runs its CLI', async t => {
   const h = makeHarness(t);
   const manager = h.create({canUseEngine: () => true});
 
@@ -308,31 +309,34 @@ test('ik_llama.cpp uses CPU by default (-ngl 0) and MLX uses --model only', asyn
   assert.ok(recorded.args.includes('--jinja'));
   assert.equal(manager.getLoaded().engineId, 'ikllamacpp');
 
-  const mlxLoaded = await manager.loadModel({
-    engineId: 'mlx',
+  const nanoLoaded = await manager.loadModel({
+    engineId: 'nano',
     model: h.mlxModel,
   });
-  recorded = readJson(h.argsFile);
-  assert.equal(argValue(recorded.args, '--model'), h.mlxModel.path);
-  assert.equal(argValue(recorded.args, '--host'), '127.0.0.1');
-  assert.equal(argValue(recorded.args, '--port'), String(mlxLoaded.port));
-  assert.ok(!recorded.args.includes('-m'));
-  assert.ok(!recorded.args.includes('-ngl'));
-  assert.ok(!recorded.args.includes('-c'));
-
-  const mlxPid = recorded.pid;
+  assert.equal(nanoLoaded.engineId, 'nano');
+  assert.equal(nanoLoaded.modelId, h.mlxModel.id);
   const cached = await manager.loadModel({
-    engineId: 'mlx',
+    engineId: 'nano',
     model: h.mlxModel,
   });
-  assert.equal(cached.port, mlxLoaded.port);
-  assert.equal(readJson(h.argsFile).pid, mlxPid);
+  assert.equal(cached.engineId, 'nano');
 
+  const nanoTokens = [];
   const result = await manager.chat(
     {messages: USER_MESSAGE, params: PARAMS},
-    () => {},
+    token => nanoTokens.push(token),
   );
   assert.equal(result.text, 'Hello, local world!');
+  assert.equal(result.finishReason, 'stop');
+  assert.equal(nanoTokens.join(''), result.text);
+
+  recorded = readJson(h.argsFile);
+  assert.equal(recorded.args[0], 'run');
+  assert.equal(recorded.args[1], h.mlxModel.path);
+  assert.equal(argValue(recorded.args, '--context'), '4096');
+  assert.equal(argValue(recorded.args, '--max-tokens'), String(PARAMS.maxTokens));
+  assert.equal(argValue(recorded.args, '--temperature'), String(PARAMS.temperature));
+  assert.equal(readJson(h.requestFile).prompt, 'hi');
 });
 
 test('Plus gating switches on and off at load time', async t => {

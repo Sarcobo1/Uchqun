@@ -3,7 +3,7 @@
   "productName": "Uchqun",
   "version": "1.0.0",
   "private": true,
-  "description": "Local AI desktop app: llama.cpp and ik_llama.cpp on Windows, plus MLX on Apple silicon Macs",
+  "description": "Local AI desktop app: llama.cpp and ik_llama.cpp on Windows, plus NanoAttention on Apple silicon Macs",
   "main": "dist/main/main.js",
   "license": "MIT",
   "scripts": {

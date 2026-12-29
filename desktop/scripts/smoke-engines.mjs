@@ -31,10 +31,6 @@ const smolGgufPath = path.resolve(
       'SmolLM-135M-Instruct.Q4_K_M.gguf',
     ),
 );
-const mlxDir = path.resolve(
-  process.env.UCHQUN_SMOKE_MLX_DIR ||
-    path.join(desktopDir, '.smoke-models', 'mlx'),
-);
 
 const PROMPT = 'Count from 1 to 100, separated by commas.';
 const PARAMS = {temperature: 0, topP: 1, topK: 40};
@@ -56,14 +52,6 @@ const smolGgufModel = {
   path: smolGgufPath,
   kind: 'gguf',
   size: existsSync(smolGgufPath) ? statSync(smolGgufPath).size : 0,
-  addedAt: now,
-};
-const mlxModel = {
-  id: 'smoke-mlx',
-  name: 'SmolLM-135M-Instruct-4bit',
-  path: mlxDir,
-  kind: 'mlx',
-  size: 0,
   addedAt: now,
 };
 
@@ -177,7 +165,6 @@ async function main() {
     ['engine directory', engineRoot],
     ['GGUF model', ggufPath],
     ['SmolLM GGUF model', smolGgufPath],
-    ['MLX model directory', mlxDir],
   ]) {
     if (!existsSync(target)) {
       throw new Error(`${label} not found: ${target}`);
@@ -189,7 +176,7 @@ async function main() {
     `Machine: arch=${info.arch} cpu="${info.cpu}" memory=${info.memoryGb}GB`,
   );
   console.log(
-    `Models: gguf=${path.basename(ggufPath)} smollm_gguf=${path.basename(smolGgufPath)} mlx=${path.basename(mlxDir)}`,
+    `Models: gguf=${path.basename(ggufPath)} smollm_gguf=${path.basename(smolGgufPath)}`,
   );
 
   const manager = new EngineManager({
@@ -233,12 +220,6 @@ async function main() {
     },
     // ik_llama.cpp returns only newlines for this SmolLM GGUF (chat template
     // mismatch), so it is only benchmarked on the Qwen2.5 GGUF above.
-    {
-      engineId: 'mlx',
-      label: 'mlx (Metal)',
-      model: mlxModel,
-      options: {},
-    },
   ];
 
   const results = [];
