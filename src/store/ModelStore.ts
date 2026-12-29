@@ -82,7 +82,6 @@ import {omniModeGuardFor, TEXT_MODE_INSTRUCTION} from '../utils/omniMode';
 import type {OnboardingPalModelEntry} from './onboarding/onboardingPals';
 
 import {downloadManager, DownloadCancelledError} from '../services/downloads';
-import {createMnnContext, isMnnModel, MNN_ENGINE} from '../services/mnn';
 import {createMlxContext, isMlxModel, MLX_ENGINE} from '../services/mlx';
 import {
   createLitertContext,
@@ -2020,7 +2019,7 @@ class ModelStore {
       // directories whose path points at config.json, so their folder goes
       // with them.
       let pathToDelete = filePath;
-      if (isMnnModel(_model) || isMlxModel(_model)) {
+      if (isMlxModel(_model)) {
         const separator = filePath.lastIndexOf('/');
         if (separator > 0) {
           pathToDelete = filePath.substring(0, separator);
@@ -3700,11 +3699,6 @@ class ModelStore {
       );
     }
 
-    // MNN-LLM models (Plus) have their own load path: they are directories
-    // run by the native MNN engine, not GGUF files handed to llama.rn.
-    if (isMnnModel(model)) {
-      return this.initMnnContext(model);
-    }
 
     // MLX models (Plus) have their own load path on iOS: they are directories
     // run by the native MLX Swift engine, not GGUF files handed to llama.rn.
@@ -3877,184 +3871,7 @@ class ModelStore {
   };
 
   /**
-   * Load an MNN-LLM model directory. Mirrors initContext's last-one-wins
-   * mutex flow, without the llama.rn pre-flight (memory plan, GGUF header,
-   * projector resolution) that only applies to GGUF files.
-   */
-  private initMnnContext = async (model: Model) => {
-    if (!isPlusUnlocked()) {
-      throw new Error(uiStore.l10n.models.mnn.plusRequired);
-    }
-    this.pendingModelId = model.id;
-    runInAction(() => {
-      this.isContextLoading = true;
-      this.loadingModel = model;
-    });
-    try {
-      const operationPromise = this.contextOperationMutex.then(async () => {
-        if (this.benchmarkActive) {
-          return null;
-        }
-        if (this.pendingModelId !== model.id) {
-          return null;
-        }
-        if (this.activeModelId === model.id && this.context) {
-          return this.context;
-        }
-        await this._releaseContextInternal();
-        await new Promise(resolve => setTimeout(resolve, 100));
-        return this.proceedWithMnnInitialization(model);
-      });
-      this.contextOperationMutex = operationPromise
-        .then(() => {})
-        .catch(() => {});
-      return await operationPromise;
-    } finally {
-      runInAction(() => {
-        this.isContextLoading = false;
-        this.loadingModel = undefined;
-      });
-    }
-  };
-
-  private proceedWithMnnInitialization = async (model: Model) => {
-    const configPath = await this.getModelFullPath(model);
-    if (!configPath) {
-      throw new Error('Model path is undefined');
-    }
-
-    // Validate that every file referenced by config.json exists before handing
-    // the folder to the native engine. A missing referenced file can crash the
-    // native MNN library instead of returning an error.
-    const dirPath = configPath.substring(0, configPath.lastIndexOf('/'));
-    try {
-      const raw = await RNFS.readFile(configPath, 'utf8');
-      const parsed = JSON.parse(raw) as Record<string, unknown>;
-      const fields = [
-        'llm_model',
-        'llm_weight',
-        'tokenizer_file',
-        'visual_model',
-        'audio_model',
-        'embedding_model',
-        'embedding_file',
-        'lm_model',
-        'llm_config',
-      ];
-      for (const field of fields) {
-        const value = parsed[field];
-        if (typeof value !== 'string' || value.length === 0) {
-          continue;
-        }
-        // block_model is a pattern (contains {idx}); skip existence check.
-        if (value.includes('{')) {
-          continue;
-        }
-        const relative = value.replace(/^\.\//, '');
-        const candidate = `${dirPath}/${relative}`;
-        if (!(await RNFS.exists(candidate))) {
-          throw new Error(
-            `MNN model is missing a referenced file: ${relative}`,
-          );
-        }
-      }
-      // Ensure llm_config.json (model structure) exists: default name if absent.
-      const llmConfigName =
-        typeof parsed.llm_config === 'string' && parsed.llm_config.length > 0
-          ? parsed.llm_config.replace(/^\.\//, '')
-          : 'llm_config.json';
-      if (!llmConfigName.includes('{')) {
-        const llmConfigPath = `${dirPath}/${llmConfigName}`;
-        if (!(await RNFS.exists(llmConfigPath))) {
-          throw new Error(
-            `MNN model is missing a referenced file: ${llmConfigName}`,
-          );
-        }
-      }
-    } catch (error) {
-      if (
-        error instanceof Error &&
-        error.message.startsWith('MNN model is missing')
-      ) {
-        throw error;
-      }
-      // If config cannot be read/parsed, let the native load attempt report it.
-    }
-
-    runInAction(() => {
-      this.isMultimodalActive = false;
-      this.activeProjectionModelId = undefined;
-      this.multimodalDevice = undefined;
-      this.projectionGap = {kind: 'none'};
-    });
-
-    const tmpDir = `${RNFS.CachesDirectoryPath}/mnn_tmp`;
-    try {
-      if (!(await RNFS.exists(tmpDir))) {
-        await RNFS.mkdir(tmpDir);
-      }
-    } catch (error) {
-      console.warn('[ModelStore] Could not create MNN temp dir:', error);
-    }
-
-    try {
-      await this.markLoadAttempt(model.id);
-      const t0 = Date.now();
-      let threads = 4;
-      try {
-        threads = Math.min((await getRecommendedThreadCount()) || 4, 4);
-      } catch {
-        // keep the safe default
-      }
-      const ctx = await createMnnContext({
-        configPath,
-        modelName: model.name,
-        modelSize: model.size,
-        threads,
-        tmpDir,
-      });
-      console.log('MNN init time: ', Date.now() - t0);
-      await this.clearLoadAttempt();
-
-      runInAction(() => {
-        this.lastCrashedModelId = undefined;
-        this.activeMemoryPlan = undefined;
-        this.context = ctx as unknown as LlamaContext;
-        this.engine = new LocalCompletionEngine(ctx as unknown as LlamaContext);
-        this.activeRemoteBinding = undefined;
-        this.activeContextSettings = undefined;
-        this.loadedModelBytes = model.size > 0 ? model.size : undefined;
-        this.setActiveModel(model.id);
-        this.pendingModelId = null;
-      });
-
-      return ctx;
-    } catch (error) {
-      console.error(
-        `Failed to initialize MNN model "${model.name}" (${model.id}):`,
-        error,
-      );
-      await this.clearLoadAttempt();
-      const errorState = createErrorState(error, 'modelInit', undefined, {
-        modelId: model.id,
-        modelName: model.name,
-        modelUrl: model.hfUrl,
-        modelSize: model.size,
-        contextParams: undefined,
-      });
-      runInAction(() => {
-        this.modelLoadError = errorState;
-      });
-      throw error;
-    } finally {
-      runInAction(() => {
-        this.lastUsedModelId = model.id;
-      });
-    }
-  };
-
-  /**
-   * Load an MLX model directory on iOS. Mirrors initMnnContext's
+   * Load an MLX model directory on iOS. Mirrors the other native-engine init's
    * last-one-wins mutex flow, without the llama.rn pre-flight.
    */
   private initMlxContext = async (model: Model) => {
@@ -4165,7 +3982,7 @@ class ModelStore {
   };
 
   /**
-   * Load a LiteRT-LM model file on Android. Mirrors initMnnContext's
+   * Load a LiteRT-LM model file on Android. Mirrors the other native-engine init's
    * last-one-wins mutex flow, without the llama.rn pre-flight.
    */
   private initLitertContext = async (model: Model) => {
@@ -5072,57 +4889,6 @@ class ModelStore {
   };
 
   /**
-   * Register an imported MNN-LLM model folder (Plus engine). The folder is
-   * already copied into app storage and validated; `configPath` is its
-   * config.json.
-   */
-  addMnnModelDirectory = (
-    configPath: string,
-    name: string,
-    size: number,
-    repoId?: string,
-  ) => {
-    const defaultSettings = getLocalModelDefaultSettings();
-    const model: Model = {
-      id: uuidv4(),
-      author: '',
-      name,
-      size,
-      params: 0,
-      isDownloaded: true,
-      downloadUrl: '',
-      hfUrl: repoId ? `https://huggingface.co/${repoId}` : '',
-      repo: repoId,
-      progress: 0,
-      filename: `${name}/config.json`,
-      fullPath: configPath,
-      isLocal: true,
-      origin: ModelOrigin.LOCAL,
-      engine: MNN_ENGINE,
-      defaultChatTemplate: {...defaultSettings.chatTemplate},
-      chatTemplate: {...defaultSettings.chatTemplate},
-      defaultStopWords: [...(defaultSettings?.completionParams?.stop || [])],
-      stopWords: [...(defaultSettings?.completionParams?.stop || [])],
-      defaultCompletionSettings: defaultSettings.completionParams,
-      completionSettings: {...defaultSettings.completionParams},
-    };
-    runInAction(() => {
-      // Re-importing the same folder replaces the old record.
-      const existingIndex = this.models.findIndex(
-        m =>
-          (m.isLocal || m.origin === ModelOrigin.LOCAL) &&
-          m.fullPath === configPath,
-      );
-      if (existingIndex !== -1) {
-        this.models.splice(existingIndex, 1);
-      }
-      this.models.push(model);
-      this.refreshDownloadStatuses();
-    });
-    return model;
-  };
-
-  /**
    * Register an imported MLX model folder (Plus engine, iOS). The folder is
    * already copied into app storage and validated; `configPath` is its
    * config.json.
@@ -5349,13 +5115,13 @@ class ModelStore {
   };
 
   /**
-   * Download every file of a HuggingFace repository that belongs to an MNN or
+   * Download every file of a HuggingFace repository that belongs to an?
    * MLX model, store them in a local folder and register the folder as a model
    * for the given engine. Requires Uchqun Plus.
    */
   downloadEngineModelFromHF = async (
     repoId: string,
-    engine: 'mnn' | 'mlx',
+    engine: 'mlx',
     onProgress?: (progress: number) => void,
   ): Promise<void> => {
     if (!isPlusUnlocked()) {
@@ -5371,7 +5137,7 @@ class ModelStore {
     }
     const authToken = hfStore.shouldUseToken ? hfStore.hfToken : null;
     const files = await fetchModelFilesDetails(repoId, authToken);
-    // Download the whole repository folder (all files) so MNN/MLX has every
+    // Download the whole repository folder (all files) so MLX has every
     // file its config.json references. Skipping any referenced file can crash
     // the native engine when loading.
     const relevant = files.filter(file => {
@@ -5454,11 +5220,7 @@ class ModelStore {
       throw error;
     }
     const configPath = `${destPath}/config.json`;
-    if (engine === 'mnn') {
-      this.addMnnModelDirectory(configPath, folderName, totalSize, repoId);
-    } else {
-      this.addMlxModelDirectory(configPath, folderName, totalSize, repoId);
-    }
+    this.addMlxModelDirectory(configPath, folderName, totalSize, repoId);
   };
 
   updateModelChatTemplate = (

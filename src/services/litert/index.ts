@@ -16,12 +16,12 @@ import {
   normaliseTimings,
 } from '../../utils/completionTypes';
 import type {Model} from '../../utils/types';
-import {splitMnnThinking} from '../mnn';
+import {splitThinking} from '../../utils/thinkingSplit';
 
 /**
  * LiteRT-LM models are single `.litertlm` files. The persisted Model record
  * carries this marker so loading and UI gating can tell them apart from GGUF
- * files and from the directory-based MNN / MLX engines.
+ * files and from the directory-based MLX engine.
  */
 export const LITERT_ENGINE = 'litert' as const;
 
@@ -161,7 +161,7 @@ export interface LitertContextOptions {
  *
  * The engine keeps one native conversation. Each completion replays the
  * transcript the app hands over through `resetConversation`, then sends the
- * last user turn, so behaviour stays stateless like the MNN engine.
+ * last user turn, so behaviour stays stateless like the MLX engine.
  */
 export class LitertContext {
   readonly id: number;
@@ -330,11 +330,11 @@ export class LitertContext {
           // runtime never emits `thinking` events: reasoning floods the answer.
           // Fall back to splitting on the `</think>` delimiter the template
           // produces (prompt opens `<think>`, so the stream starts inside the
-          // thinking block). Mirrors the MNN path.
+          // thinking block).
           let outContent = content;
           let outReasoning = reasoning;
           if (!sawThinkingEvent) {
-            const split = splitMnnThinking(raw, thinking);
+            const split = splitThinking(raw, thinking);
             outContent = split.content;
             outReasoning = split.reasoning;
             content = split.content;
@@ -369,7 +369,7 @@ export class LitertContext {
       const source =
         typeof reply === 'string' && reply.length > 0 ? reply : raw;
       if (source.length > 0) {
-        const split = splitMnnThinking(source, thinking);
+        const split = splitThinking(source, thinking);
         content = split.content;
         reasoning = split.reasoning;
         // Promote an unclosed thinking block to the visible answer.

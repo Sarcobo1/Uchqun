@@ -521,19 +521,16 @@ const prepareCompletion = async ({
   );
   cleanCompletionParams.reasoning_format = 'auto';
 
-  // MNN models (especially Qwen3-Thinking variants) can overthink and may not
-  // emit the closing tag. The MNN context promotes an unclosed thinking block
-  // to the visible answer, so thinking/code modes can show their reasoning.
-  // MNN auto mode stays a direct answer.
-  const isMnnActive =
-    (modelStore.activeModel as {engine?: string} | null)?.engine === 'mnn';
+  // LiteRT models (especially Qwen3-Thinking variants) can overthink and may
+  // not emit the closing tag. The LiteRT context promotes an unclosed thinking
+  // block to the visible answer, so thinking/code modes can show their
+  // reasoning. LiteRT auto mode stays a direct answer.
   const isLitertActive =
     (modelStore.activeModel as {engine?: string} | null)?.engine === 'litert';
   const shouldThink =
     chatMode === 'thinking' ||
     chatMode === 'code' ||
-    (!isMnnActive &&
-      !isLitertActive &&
+    (!isLitertActive &&
       chatMode !== 'fast' &&
       cleanCompletionParams.enable_thinking !== false);
 

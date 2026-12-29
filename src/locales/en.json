@@ -389,24 +389,8 @@
     "buttons": {
       "addFromHuggingFace": "Add from Hugging Face",
       "addLocalModel": "Add Local Model",
-      "addMnnModel": "Add MNN model",
       "addMlxModel": "Add MLX model",
       "reset": "Reset"
-    },
-    "mnn": {
-      "label": "MNN",
-      "plusRequired": "MNN engine is a Uchqun Plus feature.",
-      "unsupported": "MNN engine is not available on this device.",
-      "importFailedTitle": "Could not add MNN model",
-      "importFailedMessage": "Choose a folder that holds an MNN model: config.json, the .mnn model and weight files, and the tokenizer file.",
-      "importing": "Copying MNN model...",
-      "upsell": {
-        "title": "{{model}} works with MNN engine",
-        "body": "This model family runs on the MNN engine, and this Android phone supports it. Add the MNN version of the model and run it with Uchqun Plus.",
-        "supported": "Supported families: Qwen, Llama, Gemma, Phi, DeepSeek, SmolLM, Baichuan, Yi, InternLM, GLM, MiniCPM, Hunyuan, LFM, ERNIE, MiMo, FastVLM, GPT-OSS.",
-        "cta": "Get Plus",
-        "dismiss": "Dismiss recommendation"
-      }
     },
     "litert": {
       "label": "LiteRT",
@@ -1900,12 +1884,12 @@
     "thanksSubline": "Plus is unlocked on this device.",
     "features": {
       "handsFreeVoice": "Hands-free voice",
-      "mnnEngine": "MNN engine",
+      "litertEngine": "LiteRT engine",
       "mlxEngine": "MLX engine",
       "localApiServer": "Local API server"
     },
     "featureDetails": {
-      "mnnEngine": "Runs MNN-format models on Android phones.",
+      "litertEngine": "Runs LiteRT-LM models on Android phones.",
       "mlxEngine": "Runs MLX-format models on iPhone and iPad."
     },
     "ready": "Ready",

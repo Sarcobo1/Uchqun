@@ -205,7 +205,7 @@ const renderEngines = (): void => {
       note = 'Plus engine. Activate a license key to run it.';
       warn = true;
     } else if (!engine.supported) {
-      note = engine.reason ?? 'Not supported on this Mac.';
+      note = engine.reason ?? 'Not supported on this computer.';
       warn = true;
     } else if (!engine.available) {
       note = `Engine binary not installed (${engine.binaryName}).`;
@@ -237,7 +237,7 @@ const renderModels = (): void => {
       mk(
         'div',
         'model-empty',
-        'No models yet. Add a .gguf file for llama.cpp, or an MLX model folder.',
+        'No models yet. Add a .gguf file for llama.cpp, or (on Apple silicon) an MLX model folder.',
       ),
     );
     return;
@@ -321,7 +321,8 @@ const renderChatHeader = (): void => {
   } else if (engine.locked) {
     engineNoteEl.textContent = `${engine.label} is part of Uchqun Plus.`;
   } else if (!engine.supported) {
-    engineNoteEl.textContent = engine.reason ?? 'Not supported on this Mac.';
+    engineNoteEl.textContent =
+      engine.reason ?? 'Not supported on this computer.';
   } else if (!engine.available) {
     engineNoteEl.textContent = `Engine binary not installed (${engine.binaryName}). Build the engines first.`;
   } else {
@@ -393,7 +394,7 @@ const renderMessages = (): void => {
       mk(
         'div',
         'chat-empty',
-        'Choose an engine and a model, press Load model, then ask anything. Everything runs locally on your Mac.',
+        'Choose an engine and a model, press Load model, then ask anything. Everything runs locally on your computer.',
       ),
     );
     return;

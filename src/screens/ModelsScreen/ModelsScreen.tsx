@@ -58,10 +58,6 @@ import type {AsrTier} from '../../services/asr';
 import type {NeuralEngineId} from '../../store/TTSStore';
 import {isPlusUnlocked, openPlus} from '../../services/plus/gate';
 import {
-  importMnnModelDirectory,
-  isMnnEngineAvailable,
-} from '../../services/mnn';
-import {
   importMlxModelDirectory,
   isMlxEngineAvailable,
 } from '../../services/mlx';
@@ -396,80 +392,6 @@ export const ModelsScreen: React.FC<ModelsScreenProps> = observer(({route}) => {
         }
       })
       .catch(e => console.log('No file picked, error: ', e.message));
-  };
-
-  const handleAddMnnModel = async () => {
-    if (isCopyingModel) {
-      return;
-    }
-    if (!isPlusUnlocked()) {
-      openPlus({
-        onUnlocked: () => {
-          handleAddMnnModel();
-        },
-      });
-      return;
-    }
-    if (!(await isMnnEngineAvailable())) {
-      Alert.alert(
-        l10n.models.mnn.importFailedTitle,
-        l10n.models.mnn.unsupported,
-      );
-      return;
-    }
-    let treeUri: string;
-    try {
-      const result = await pickDirectory({requestLongTermAccess: false});
-      treeUri = result.uri;
-    } catch (e: any) {
-      // Dismissed picker: nothing to do.
-      console.log('No folder picked, error: ', e?.message);
-      return;
-    }
-    if (!treeUri) {
-      return;
-    }
-
-    const rawSegment = treeUri.split('/').filter(Boolean).pop() ?? '';
-    let decoded = rawSegment;
-    try {
-      decoded = decodeURIComponent(rawSegment);
-    } catch {
-      decoded = rawSegment;
-    }
-    if (decoded.includes(':')) {
-      decoded = decoded.split(':').pop() ?? decoded;
-    }
-    const baseName = (decoded.split('/').filter(Boolean).pop() ?? '')
-      .replace(/[^A-Za-z0-9._ -]/g, '_')
-      .slice(0, 48);
-    const folderName = baseName || `mnn_model_${Date.now()}`;
-
-    const permanentDir = `${RNFS.DocumentDirectoryPath}/models/local`;
-    if (!(await RNFS.exists(permanentDir))) {
-      await RNFS.mkdir(permanentDir);
-    }
-    let destPath = `${permanentDir}/${folderName}`;
-    let counter = 1;
-    while (await RNFS.exists(destPath)) {
-      destPath = `${permanentDir}/${folderName}_${counter}`;
-      counter += 1;
-    }
-
-    setIsCopyingModel(true);
-    try {
-      const info = await importMnnModelDirectory(treeUri, destPath);
-      modelStore.addMnnModelDirectory(info.configPath, info.name, info.size);
-    } catch (e) {
-      Alert.alert(
-        l10n.models.mnn.importFailedTitle,
-        `${l10n.models.mnn.importFailedMessage}\n\n${
-          e instanceof Error ? e.message : String(e)
-        }`,
-      );
-    } finally {
-      setIsCopyingModel(false);
-    }
   };
 
   const handleAddMlxModel = async () => {
@@ -1650,7 +1572,6 @@ export const ModelsScreen: React.FC<ModelsScreenProps> = observer(({route}) => {
       <FABGroup
         onAddHFModel={() => setHFSearchVisible(true)}
         onAddLocalModel={handleAddLocalModel}
-        onAddMnnModel={handleAddMnnModel}
         onAddMlxModel={handleAddMlxModel}
         onAddRemoteModel={handleAddRemoteModel}
         onManageServers={handleManageServers}

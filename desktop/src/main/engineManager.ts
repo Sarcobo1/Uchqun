@@ -159,6 +159,13 @@ export class EngineManager {
     return this.logs.slice(-20).join('\n');
   }
 
+  private binaryFileName(engine: EngineMeta): string {
+    if (this.platform === 'win32' && !/\.[a-z0-9]+$/i.test(engine.binaryName)) {
+      return `${engine.binaryName}.exe`;
+    }
+    return engine.binaryName;
+  }
+
   binaryPathFor(engine: EngineMeta): string {
     const envKey = ENV_BINARY_KEYS[engine.id];
     const override = this.env[envKey]?.trim();
@@ -167,14 +174,20 @@ export class EngineManager {
         ? override
         : path.resolve(this.engineRoot, override);
     }
-    return path.join(this.engineRoot, engine.binaryName);
+    return path.join(this.engineRoot, this.binaryFileName(engine));
   }
 
   private isSupported(engine: EngineMeta): boolean {
     if (engine.appleSiliconOnly) {
       return this.platform === 'darwin' && this.arch === 'arm64';
     }
-    return true;
+    return this.platform === 'darwin' || this.platform === 'win32';
+  }
+
+  private unsupportedReason(engine: EngineMeta): string {
+    return engine.appleSiliconOnly
+      ? 'MLX runs only on Apple silicon Macs.'
+      : `${engine.label} runs on macOS and Windows.`;
   }
 
   private binaryExists(binaryPath: string): boolean {
@@ -193,7 +206,7 @@ export class EngineManager {
       const available = supported && exists;
       let reason: string | undefined;
       if (!supported) {
-        reason = 'MLX runs only on Apple silicon Macs.';
+        reason = this.unsupportedReason(engine);
       } else if (!exists) {
         reason = `Engine binary not found: ${binaryPath}`;
       }
@@ -267,7 +280,7 @@ export class EngineManager {
     }
     if (!this.isSupported(engine)) {
       throw new Error(
-        'ENGINE_UNAVAILABLE: MLX runs only on Apple silicon Macs.',
+        `ENGINE_UNAVAILABLE: ${this.unsupportedReason(engine)}`,
       );
     }
     const binaryPath = this.binaryPathFor(engine);

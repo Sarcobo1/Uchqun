@@ -410,7 +410,6 @@
     "buttons": {
       "addFromHuggingFace": "Hugging Face'dan qo'shish",
       "addLocalModel": "Lokal model qo'shish",
-      "addMnnModel": "MNN model qo'shish",
       "addMlxModel": "MLX model qo'shish",
       "reset": "Tiklash"
     },

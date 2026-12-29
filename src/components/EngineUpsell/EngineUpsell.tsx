@@ -8,8 +8,6 @@ import {SparkleFilledIcon, XIcon} from '../../assets/icons';
 import {useTheme} from '../../hooks';
 import {t} from '../../locales';
 import {isPlusAvailable, openPlus} from '../../services/plus/gate';
-import {isMnnEngineAvailable} from '../../services/mnn';
-import {findMnnUpsellModel} from '../../services/mnn/compatibility';
 import {isMlxEngineAvailable} from '../../services/mlx';
 import {findMlxUpsellModel} from '../../services/mlx/compatibility';
 import {modelStore, purchaseStore} from '../../store';
@@ -17,27 +15,25 @@ import {L10nContext} from '../../utils';
 
 import {createStyles} from './styles';
 
-export const MNN_UPSELL_DISMISSED_KEY = 'mnnUpsellDismissedModelId';
 export const MLX_UPSELL_DISMISSED_KEY = 'mlxUpsellDismissedModelId';
 
 /**
  * Plus recommendation for users whose local model family is supported by the
- * platform's native engine: MNN on Android, MLX on iOS. Shown only when the
- * device can run the engine, the user has not bought Plus, and they have not
- * dismissed this model.
+ * platform's native engine: MLX on iOS. Android uses LiteRT, which is offered
+ * directly on Hugging Face model pages. Shown only when the device can run the
+ * engine, the user has not bought Plus, and they have not dismissed this model.
  */
 export const EngineUpsell: React.FC = observer(() => {
   const theme = useTheme();
   const l10n = useContext(L10nContext);
   const styles = createStyles(theme);
 
-  const engine = Platform.OS === 'ios' ? 'mlx' : 'mnn';
-  const copy =
-    engine === 'mlx' ? l10n.models.mlx.upsell : l10n.models.mnn.upsell;
+  const engine = 'mlx';
+  const copy = l10n.models.mlx.upsell;
   const candidate =
-    engine === 'mlx'
+    Platform.OS === 'ios'
       ? findMlxUpsellModel(modelStore.models, modelStore.activeModelId)
-      : findMnnUpsellModel(modelStore.models, modelStore.activeModelId);
+      : null;
   const model = candidate?.model;
   const modelId = model?.id;
 
@@ -46,9 +42,10 @@ export const EngineUpsell: React.FC = observer(() => {
 
   useEffect(() => {
     let active = true;
-    const check =
-      engine === 'mlx' ? isMlxEngineAvailable : isMnnEngineAvailable;
-    check()
+    if (Platform.OS !== 'ios') {
+      return;
+    }
+    isMlxEngineAvailable()
       .then(ok => {
         if (active) {
           setEngineAvailable(ok);
@@ -62,18 +59,16 @@ export const EngineUpsell: React.FC = observer(() => {
     return () => {
       active = false;
     };
-  }, [engine]);
+  }, []);
 
   useEffect(() => {
     let active = true;
     if (!modelId) {
       return;
     }
-    const key =
-      engine === 'mlx' ? MLX_UPSELL_DISMISSED_KEY : MNN_UPSELL_DISMISSED_KEY;
     (async () => {
       try {
-        const stored = await AsyncStorage.getItem(key);
+        const stored = await AsyncStorage.getItem(MLX_UPSELL_DISMISSED_KEY);
         if (active) {
           setDismissedModelId(stored);
         }
@@ -84,7 +79,7 @@ export const EngineUpsell: React.FC = observer(() => {
     return () => {
       active = false;
     };
-  }, [engine, modelId]);
+  }, [modelId]);
 
   if (
     !engineAvailable ||
@@ -98,9 +93,7 @@ export const EngineUpsell: React.FC = observer(() => {
 
   const handleDismiss = () => {
     setDismissedModelId(model.id);
-    const key =
-      engine === 'mlx' ? MLX_UPSELL_DISMISSED_KEY : MNN_UPSELL_DISMISSED_KEY;
-    AsyncStorage.setItem(key, model.id).catch(() => {});
+    AsyncStorage.setItem(MLX_UPSELL_DISMISSED_KEY, model.id).catch(() => {});
   };
 
   return (

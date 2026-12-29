@@ -1,4 +1,4 @@
-name: Desktop macOS
+name: Desktop
 
 on:
   workflow_dispatch:
@@ -91,4 +91,52 @@ jobs:
           path: |
             desktop/release/*.dmg
             desktop/release/*.zip
+          if-no-files-found: error
+
+  build-windows:
+    # Windows build: llama.cpp and ik_llama.cpp (CPU) as local engines.
+    runs-on: windows-latest
+    timeout-minutes: 360
+    steps:
+      - name: Check out code
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22.21.0'
+          cache: 'yarn'
+          cache-dependency-path: desktop/yarn.lock
+
+      - name: Install Yarn
+        run: npm install -g yarn
+
+      - name: Build native engines
+        env:
+          UCHQUN_ENGINE_WORK: ${{ runner.temp }}/uchqun-engines-build
+        run: pwsh desktop/engines/build-engines-win.ps1
+
+      - name: Install desktop dependencies
+        working-directory: desktop
+        run: yarn install --frozen-lockfile
+
+      - name: Typecheck, build and test desktop app
+        working-directory: desktop
+        run: |
+          yarn typecheck
+          yarn build
+          yarn test
+
+      - name: Package Windows app (unsigned)
+        working-directory: desktop
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+        run: yarn dist:win
+
+      - name: Upload Windows artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: uchqun-desktop-windows-x64
+          path: |
+            desktop/release/*.exe
           if-no-files-found: error

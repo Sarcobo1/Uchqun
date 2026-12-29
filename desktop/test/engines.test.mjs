@@ -76,14 +76,24 @@ const makeHarness = t => {
   harness.create = (options = {}) => {
     const env = {...process.env};
     delete env.FAKE_ENGINE_MODE;
-    Object.assign(env, {
-      UCHQUN_LLAMA_BIN: fakeScript,
-      UCHQUN_IK_LLAMA_BIN: fakeScript,
-      UCHQUN_MLX_BIN: fakeScript,
-      FAKE_ENGINE_ARGS_FILE: harness.argsFile,
-      FAKE_ENGINE_REQUEST_FILE: harness.requestFile,
-      ...(options.env || {}),
-    });
+    delete env.UCHQUN_LLAMA_BIN;
+    delete env.UCHQUN_IK_LLAMA_BIN;
+    delete env.UCHQUN_MLX_BIN;
+    Object.assign(
+      env,
+      options.noBinaryOverride
+        ? {}
+        : {
+            UCHQUN_LLAMA_BIN: fakeScript,
+            UCHQUN_IK_LLAMA_BIN: fakeScript,
+            UCHQUN_MLX_BIN: fakeScript,
+          },
+      {
+        FAKE_ENGINE_ARGS_FILE: harness.argsFile,
+        FAKE_ENGINE_REQUEST_FILE: harness.requestFile,
+        ...(options.env || {}),
+      },
+    );
     const manager = new EngineManager({
       engineRoot,
       platform: options.platform ?? 'darwin',
@@ -134,6 +144,37 @@ test('listEngines reports gating, support and binary availability', t => {
     .find(engine => engine.id === 'llamacpp');
   assert.equal(llamaMissing.available, false);
   assert.match(llamaMissing.reason, /not found/);
+});
+
+test('Windows uses .exe engine binaries and Linux is unsupported', t => {
+  const h = makeHarness(t);
+  const windows = h.create({
+    platform: 'win32',
+    arch: 'x64',
+    noBinaryOverride: true,
+  });
+  const winLlama = windows
+    .listEngines(false)
+    .find(engine => engine.id === 'llamacpp');
+  const winIk = windows
+    .listEngines(false)
+    .find(engine => engine.id === 'ikllamacpp');
+  assert.match(winLlama.binaryPath, /llama-server\.exe$/);
+  assert.match(winIk.binaryPath, /ik-llama-server\.exe$/);
+  assert.equal(
+    windows.listEngines(false).find(engine => engine.id === 'mlx').supported,
+    false,
+  );
+
+  const linux = h.create({platform: 'linux', arch: 'x64'});
+  for (const engine of linux.listEngines(false)) {
+    assert.equal(engine.supported, false);
+    if (engine.id === 'mlx') {
+      assert.match(engine.reason, /Apple silicon/);
+    } else {
+      assert.match(engine.reason, /macOS and Windows/);
+    }
+  }
 });
 
 test('loadModel rejects Plus engines with PLUS_REQUIRED when locked', async t => {

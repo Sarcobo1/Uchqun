@@ -11,12 +11,10 @@ const RE_GGUF_SHARD_FILE =
   /^(?<prefix>.*?)-(?<shard>\d{5})-of-(?<total>\d{5})\.gguf$/;
 
 // File extensions that make up a runnable model for one of the engines
-// Uchqun ships: GGUF (llama.cpp, free), MNN (Android, Plus), MLX (iOS, Plus)
-// and LiteRT-LM (Android, Plus).
+// Uchqun ships: GGUF (llama.cpp, free), MLX (iOS, Plus) and LiteRT-LM
+// (Android, Plus).
 const MODEL_FILE_EXTENSIONS = [
   '.gguf',
-  '.mnn',
-  '.weight',
   '.safetensors',
   '.litertlm',
 ];
@@ -30,7 +28,7 @@ const isModelFile = (filename: string): boolean => {
   if (MODEL_FILE_EXTENSIONS.some(ext => lower.endsWith(ext))) {
     return true;
   }
-  // MNN/MLX models also need config.json and tokenizer files.
+  // MLX models also need config.json and tokenizer files.
   const base = lower.split('/').pop() || '';
   if (base === 'config.json') {
     return true;
@@ -43,7 +41,7 @@ const isModelFile = (filename: string): boolean => {
 
 /**
  * Filters out files that are not part of a runnable model for any engine
- * Uchqun ships (GGUF, MNN, MLX), plus sharded GGUF files.
+ * Uchqun ships (GGUF, MLX, LiteRT-LM), plus sharded GGUF files.
  * @param siblings - Array of model files/siblings
  * @returns Filtered array containing only valid model files
  */

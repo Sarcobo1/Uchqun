@@ -3,7 +3,7 @@
   "productName": "Uchqun",
   "version": "1.0.0",
   "private": true,
-  "description": "Local AI desktop app for macOS with llama.cpp, ik_llama.cpp and MLX engines",
+  "description": "Local AI desktop app: llama.cpp and ik_llama.cpp on Windows, plus MLX on Apple silicon Macs",
   "main": "dist/main/main.js",
   "license": "MIT",
   "scripts": {
@@ -13,6 +13,7 @@
     "pretest": "node scripts/build.mjs",
     "test": "node --test test/plus.test.mjs test/models.test.mjs test/engines.test.mjs",
     "dist:mac": "yarn build && electron-builder --mac --arm64",
+    "dist:win": "yarn build && electron-builder --win --x64",
     "sign:license": "node scripts/sign-license.mjs"
   },
   "devDependencies": {
@@ -50,6 +51,27 @@
       }
     ],
     "asar": true,
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "assets/icon.png"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true
+    },
     "mac": {
       "category": "public.app-category.productivity",
       "target": [

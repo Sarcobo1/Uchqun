@@ -15,14 +15,14 @@ describe('Plus feature status', () => {
     const rows = featureRows(PLUS_FEATURES, GB8, NONE);
     expect(rows).toEqual([
       {id: 'handsFreeVoice', status: 'ready'},
-      {id: 'mnnEngine', status: 'ready'},
+      {id: 'litertEngine', status: 'ready'},
       {id: 'mlxEngine', status: 'ready'},
       {id: 'localApiServer', status: 'soon'},
     ]);
     expect(anyRunnable(rows)).toBe(true);
     expect(shippedFeatures(PLUS_FEATURES, NONE).map(f => f.id)).toEqual([
       'handsFreeVoice',
-      'mnnEngine',
+      'litertEngine',
       'mlxEngine',
     ]);
   });
@@ -32,7 +32,7 @@ describe('Plus feature status', () => {
     const rows = featureRows(PLUS_FEATURES, GB8, override);
     expect(rows).toEqual([
       {id: 'handsFreeVoice', status: 'ready'},
-      {id: 'mnnEngine', status: 'ready'},
+      {id: 'litertEngine', status: 'ready'},
       {id: 'mlxEngine', status: 'ready'},
       {id: 'localApiServer', status: 'ready'},
     ]);
@@ -47,7 +47,7 @@ describe('Plus feature status', () => {
     );
     expect(rows).toEqual([
       {id: 'handsFreeVoice', status: 'optIn', reason: 'belowGate'},
-      {id: 'mnnEngine', status: 'ready'},
+      {id: 'litertEngine', status: 'ready'},
       {id: 'mlxEngine', status: 'ready'},
       {id: 'localApiServer', status: 'soon'},
     ]);

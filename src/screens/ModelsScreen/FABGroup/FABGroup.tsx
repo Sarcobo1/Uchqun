@@ -11,7 +11,6 @@ import {createStyles} from './styles';
 interface FABGroupProps {
   onAddHFModel: () => void;
   onAddLocalModel: () => void;
-  onAddMnnModel?: () => void;
   onAddMlxModel?: () => void;
   onAddRemoteModel: () => void;
   onManageServers?: () => void;
@@ -38,7 +37,6 @@ const RemoteIcon = (props: IconComponentProps): React.ReactNode => (
 export const FABGroup: React.FC<FABGroupProps> = ({
   onAddHFModel,
   onAddLocalModel,
-  onAddMnnModel,
   onAddMlxModel,
   onAddRemoteModel,
   onManageServers,
@@ -83,20 +81,6 @@ export const FABGroup: React.FC<FABGroupProps> = ({
           onAddRemoteModel();
         },
       },
-      ...(onAddMnnModel
-        ? [
-            {
-              testID: 'mnn-fab',
-              icon: 'memory',
-              label: l10n.models.buttons.addMnnModel,
-              accessibilityLabel: l10n.models.buttons.addMnnModel,
-              style: styles.actionButton,
-              onPress: () => {
-                onAddMnnModel();
-              },
-            },
-          ]
-        : []),
       ...(onAddMlxModel
         ? [
             {
@@ -129,7 +113,6 @@ export const FABGroup: React.FC<FABGroupProps> = ({
     l10n,
     onAddHFModel,
     onAddLocalModel,
-    onAddMnnModel,
     onAddMlxModel,
     onAddRemoteModel,
     onManageServers,

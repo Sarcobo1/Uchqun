@@ -620,11 +620,10 @@ export interface Model {
   origin: ModelOrigin;
   modelType?: ModelType; // Type of model for multimodal support
   /**
-   * Inference engine that runs this model. `mnn` models are MNN-LLM
-   * directories (Android, Plus); `mlx` models are MLX directories (iOS, Plus);
-   * `litert` models are single `.litertlm` files (Android, Plus).
+   * Inference engine that runs this model. `mlx` models are MLX directories
+   * (iOS, Plus); `litert` models are single `.litertlm` files (Android, Plus).
    */
-  engine?: 'llama' | 'mnn' | 'mlx' | 'litert';
+  engine?: 'llama' | 'mlx' | 'litert';
 
   // Multimodal support fields
   supportsMultimodal?: boolean; // Whether this model supports multimodal input

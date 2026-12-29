@@ -32,7 +32,6 @@ import {useTheme, useMemoryCheck, useStorageCheck} from '../../../hooks';
 
 import {createStyles} from './styles';
 import {isPlusUnlocked, openPlus} from '../../../services/plus/gate';
-import {isMnnModel} from '../../../services/mnn';
 import {isMlxModel} from '../../../services/mlx';
 import {isLitertModel} from '../../../services/litert';
 
@@ -683,7 +682,7 @@ export const ModelCard: React.FC<ModelCardProps> = observer(
           modelStore.manualReleaseContext();
         } else {
           if (
-            (isMnnModel(model) || isMlxModel(model) || isLitertModel(model)) &&
+            (isMlxModel(model) || isLitertModel(model)) &&
             !isPlusUnlocked()
           ) {
             openPlus({

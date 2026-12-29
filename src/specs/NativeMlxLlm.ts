@@ -4,7 +4,7 @@ import {TurboModuleRegistry} from 'react-native';
 /**
  * Result of one MLX generation started by `generate()`.
  *
- * `status` follows the same contract as the MNN module:
+ * `status` follows the same contract as the LiteRT module:
  * 1 normal finish (stop token), 2 max-token finish, 3 user cancel.
  */
 export interface MlxGenerateResult {

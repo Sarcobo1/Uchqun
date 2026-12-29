@@ -98,11 +98,8 @@ export const DetailsView = ({hfModel}: DetailsViewProps) => {
   const ggufFiles = llmFiles.filter(f => !isLitertFile(f.rfilename || ''));
   const litertFiles = llmFiles.filter(f => isLitertFile(f.rfilename || ''));
 
-  const engineType: 'mnn' | 'mlx' | null = (() => {
+  const engineType: 'mlx' | null = (() => {
     const files = allFiles.map(f => (f.rfilename || '').toLowerCase());
-    if (files.some(f => f.endsWith('.mnn') || f.endsWith('.weight'))) {
-      return Platform.OS === 'android' ? 'mnn' : null;
-    }
     if (files.some(f => f.endsWith('.safetensors'))) {
       return Platform.OS === 'ios' ? 'mlx' : null;
     }
@@ -370,9 +367,7 @@ export const DetailsView = ({hfModel}: DetailsViewProps) => {
               </Text>
             ) : (
               <Text style={{color: '#fff', fontWeight: 'bold'}}>
-                {engineType === 'mnn'
-                  ? 'Download as MNN model'
-                  : 'Download as MLX model'}
+                Download as MLX model
               </Text>
             )}
           </TouchableOpacity>

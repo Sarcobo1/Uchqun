@@ -377,7 +377,7 @@ export const PlusScreen: React.FC<PlusScreenProps> = observer(props => {
                     ]}>
                     {copy.features[row.id]}
                   </Text>
-                  {(row.id === 'mnnEngine' || row.id === 'mlxEngine') && (
+                  {(row.id === 'litertEngine' || row.id === 'mlxEngine') && (
                     <Text
                       testID={`plus-feature-detail-${row.id}`}
                       style={styles.featureNote}>
