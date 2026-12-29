@@ -12,8 +12,6 @@ import {
 } from 'react-native';
 
 import {Text} from 'react-native-paper';
-import LinearGradient from 'react-native-linear-gradient';
-import {MaskedView} from '../libraryViews';
 import {ChevronRightIcon, ChevronDownIcon} from '../../assets/icons';
 
 import {useTheme} from '../../hooks';
@@ -59,9 +57,6 @@ export const ThinkingBubble: React.FC<ThinkingBubbleProps> = ({
     BubbleState.PARTIAL,
   );
 
-  // Track animation state to optimize rendering
-  const [isAnimating, setIsAnimating] = useState(false);
-
   // Once the user manually toggles, the autoCollapse signal is ignored
   // for the lifetime of this bubble (per-row instance). Without this,
   // a user who expanded mid-stream would get re-collapsed when content
@@ -91,9 +86,6 @@ export const ThinkingBubble: React.FC<ThinkingBubbleProps> = ({
       bubbleState === BubbleState.EXPANDED ||
       bubbleState === BubbleState.PARTIAL;
 
-    // Set animation flag to optimize rendering during transitions
-    setIsAnimating(true);
-
     if (isCollapsingTransition) {
       // When collapsing, use a spring animation with bounce
       LayoutAnimation.configureNext(
@@ -117,10 +109,7 @@ export const ThinkingBubble: React.FC<ThinkingBubbleProps> = ({
         },
         () => {
           // Force a layout update after animation completes
-          requestAnimationFrame(() => {
-            // Mark animation as complete
-            setIsAnimating(false);
-          });
+          requestAnimationFrame(() => {});
         },
       );
     } else {
@@ -141,10 +130,7 @@ export const ThinkingBubble: React.FC<ThinkingBubbleProps> = ({
         },
         // Add completion callback
         () => {
-          requestAnimationFrame(() => {
-            // Mark animation as complete
-            setIsAnimating(false);
-          });
+          requestAnimationFrame(() => {});
         },
       );
     }
@@ -336,53 +322,18 @@ export const ThinkingBubble: React.FC<ThinkingBubbleProps> = ({
           </Animated.View>
         </View>
 
-        {/* Content */}
+        {/* Content — plain ScrollView so the first lines stay readable
+            while the bubble is in its partial (streaming) state. */}
         {isContentVisible && (
-          <>
-            {/* When animating from collapsed to partial, use a simpler view for better performance */}
-            {isScrollable && isAnimating ? (
-              // Simple ScrollView without MaskedView during animation for better performance
-              <ScrollView
-                ref={scrollViewRef}
-                style={styles.contentContainer}
-                showsVerticalScrollIndicator={false}
-                onContentSizeChange={() =>
-                  scrollViewRef.current?.scrollToEnd({animated: true})
-                }>
-                {children}
-              </ScrollView>
-            ) : isScrollable ? (
-              // Use MaskedView only when not animating from collapsed to partial
-              <MaskedView
-                testID="masked-view"
-                style={styles.maskedContentContainer}
-                maskElement={
-                  <View style={styles.maskElementContainer}>
-                    {/* This gradient is used as a mask - transparent areas will be see-through */}
-                    <LinearGradient
-                      style={styles.maskGradient}
-                      colors={['transparent', 'black']}
-                      pointerEvents="none"
-                    />
-                    {/* Solid black below the gradient ensures the rest of the content is fully visible */}
-                    <View style={styles.maskSolid} />
-                  </View>
-                }>
-                {/* The actual content that will be masked */}
-                <ScrollView
-                  ref={scrollViewRef}
-                  style={styles.contentContainer}
-                  showsVerticalScrollIndicator={false}
-                  onContentSizeChange={() =>
-                    scrollViewRef.current?.scrollToEnd({animated: true})
-                  }>
-                  {children}
-                </ScrollView>
-              </MaskedView>
-            ) : (
-              <View style={styles.contentContainer}>{children}</View>
-            )}
-          </>
+          <ScrollView
+            ref={scrollViewRef}
+            style={styles.contentContainer}
+            showsVerticalScrollIndicator={false}
+            onContentSizeChange={() =>
+              scrollViewRef.current?.scrollToEnd({animated: true})
+            }>
+            {children}
+          </ScrollView>
         )}
       </View>
     </TouchableOpacity>

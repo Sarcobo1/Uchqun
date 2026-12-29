@@ -142,11 +142,12 @@ describe('ThinkingBubble', () => {
     );
   });
 
-  it('renders MaskedView in PARTIAL state when not animating', () => {
+  it('renders the reasoning content in PARTIAL state', () => {
     const {getByTestId} = renderThinkingBubble();
 
-    // In PARTIAL state and not animating, it should use MaskedView
-    expect(getByTestId('masked-view')).toBeTruthy();
+    // In PARTIAL state the content sits in a plain ScrollView so the first
+    // lines are visible (no fade mask hiding them).
+    expect(getByTestId('thinking-content')).toBeTruthy();
   });
 
   it('handles long content properly', () => {
